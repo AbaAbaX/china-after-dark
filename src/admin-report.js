@@ -126,7 +126,8 @@ function drawTrend(){
   }
  });
  const measured=rows.filter(r=>r.measured);
- $('#rangeNote').textContent=measured.length<rows.length?'统计始于 '+report.since+' · 首日数据不完整':'点选日期查看当天数据';
+ $('#rangeNote').textContent=report.hasVisits===false?'等待第一位参与统计的访客':
+  measured.length<rows.length?'统计始于 '+report.since+' · 首日数据不完整':'点选日期查看当天数据';
 }
 function selectDay(day){
  selectedDay=day;
@@ -196,7 +197,8 @@ async function loadReport(days=rangeDays){
   for(const button of document.querySelectorAll('[data-days]'))button.setAttribute('aria-pressed',String(+button.dataset.days===days));
   $('#reportUpdated').classList.remove('stale');
   $('#reportUpdated').textContent='北京时间 '+new Date(data.now+8*3600000).toISOString().slice(11,16)+' 更新 · 按浏览器去重';
-  $('#coverage').textContent='从 '+data.since+' 开始，首日仅含启用后的访问。访客数据只含参与统计的浏览器。按天保存匿名摘要，次日结束后在下次访问或打开大盘时汇总。统计表不含 IP、正文或凭证。';
+  const originNote=data.hasVisits===false?'尚未收到匿名访问记录。':'从 '+data.since+' 开始，首日仅含启用后的访问。';
+  $('#coverage').textContent=originNote+'访客数据只含参与统计的浏览器。按天保存匿名摘要，次日结束后在下次访问或打开大盘时汇总。统计表不含 IP、正文或凭证。';
   drawTrend();drawTable();selectDay(selectedDay);
   $('#reportBody').hidden=false;
   $('#message').textContent='';

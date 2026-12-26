@@ -88,6 +88,22 @@ test('dashboard is private, has an explicit start and trusts neither event types
   const last=(await stats()).series.at(-1);
   assert.equal(last.day,chinaDay());assert.equal(last.active,1);assert.equal(last.submitted,0);
 });
+test('a staging day before release does not invent historical traffic or a return cohort',async t=>{
+  const {sql,stats,event}=await setup(t);
+  sql.exec("UPDATE night_totals SET day='2020-01-01'");
+  const initial=await stats();
+  assert.equal(initial.hasVisits,false);
+  assert.equal(initial.since,chinaDay());
+  assert.equal(initial.series.at(-2).measured,false);
+  assert.equal(initial.series.at(-1).previous,null);
+  await event('visit');
+  const launched=await stats();
+  assert.equal(launched.hasVisits,true);
+  assert.equal(launched.since,chinaDay());
+  assert.equal(launched.series.at(-1).active,1);
+  assert.equal(launched.series.at(-1).returning,null);
+});
+
 test('a second distinct public story counts once, even when opened in multiple contexts',async t=>{
   const {sql,stats,event,open,seed}=await setup(t);
   const a=seed(),b=seed(),c=seed('pending');

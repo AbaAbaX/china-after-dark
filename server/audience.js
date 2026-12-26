@@ -75,7 +75,12 @@ export async function dashboard(db,days){
   // displayed day's returns, but never send an identifier to the dashboard.
   const [, , start,counts,history,received]=await db.batch([
     ...compact(db,yesterday),
-    db.prepare('SELECT MIN(day) AS start FROM night_totals WHERE day<=?').bind(today),
+    // A migration can predate the actual release. An empty initialization
+    // row is not an observed day and must not create a false retention base.
+    db.prepare(`SELECT MIN(first_day) AS start FROM (
+      SELECT MIN(day) AS first_day FROM night_totals WHERE active>0 AND day<=?
+      UNION ALL SELECT MIN(day) AS first_day FROM night_activity WHERE day<=?
+    )`).bind(today,today),
     db.prepare(`SELECT
       (SELECT count(*) FROM stories WHERE state=?) AS stories,
       (SELECT count(*) FROM story_endings WHERE state=?) AS endings`).bind('pending','pending'),
@@ -87,7 +92,8 @@ export async function dashboard(db,days){
     db.prepare(`SELECT date(created,'unixepoch','+8 hours') AS day, COUNT(*) AS total
       FROM stories WHERE created>=? AND created<? GROUP BY day`).bind(midnight,midnight+days*86400)
   ]);
-  const since=start.results[0].start||today;
+  const started=start.results[0].start;
+  const since=started||today;
   const rows=new Map(history.results.map(row=>[row.day,row]));
   const totals=new Map(received.results.map(row=>[row.day,row.total]));
   const series=[];
@@ -103,5 +109,5 @@ export async function dashboard(db,days){
       previous:known?(prior?.active??0):null,returning:known?(prior?.returned??0):null
     });
   }
-  return {today,since,now,series,counts:counts.results[0]};
+  return {today,since,hasVisits:!!started,now,series,counts:counts.results[0]};
 }
