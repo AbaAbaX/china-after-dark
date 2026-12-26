@@ -39,12 +39,19 @@ function showBlock(value){
 $('#prevBlock').onclick=()=>showBlock(block-1);
 $('#nextBlock').onclick=()=>showBlock(block+1);
 function display(id,title){
- for(const name of ['reader','compose','guide','authorView','topicView'])$('#'+name).hidden=name!==id;
+ for(const name of ['reader','compose','guide','authorView','topicView','successView'])$('#'+name).hidden=name!==id;
  $('#heading').textContent=title;
  if(!panel.open)panel.showModal();
  $('#dismiss').focus({preventScroll:true});panel.scrollTop=0;
 }
+function toggleMore(open){
+ $('#moreStory').setAttribute('aria-expanded',String(open));
+ $('#moreActions').hidden=!open;
+}
+$('#moreStory').onclick=()=>toggleMore($('#moreActions').hidden);
 function read(i,fromOther=null){
+ toggleMore(false);
+ $('#returnList').hidden=true;
  const custom=i===-1;
  current=i;
  if(!custom){
@@ -60,6 +67,11 @@ function read(i,fromOther=null){
  $('#city').disabled=!canVisit;
  $('#city').onclick=()=>{if(canVisit)navigate(byCity.get(item.cityId))};
  $('#same').hidden=custom||!item.cityId||litCities.length<2;
+ if(!$('#same').hidden){
+   priorParallel=fromOther?.id||null;
+   const destination=findParallel();
+   $('#same').textContent='平行夜晚 · 去'+destination.city+' ↗';
+ }
  $('#otherTime').hidden=!fromOther;
  if(fromOther){
   const d=distance(item.time,fromOther.time);
@@ -69,22 +81,24 @@ function read(i,fromOther=null){
  $('time').textContent=item.time;
  $('#story').textContent=item.text;
  $('#edit').hidden=$('#contribute').hidden=!custom;
- $('#next').hidden=custom||rooms.length<2;
+ $('#next').hidden=custom;
+ $('#next span').textContent=rooms.length<2?'写下今夜':'下一扇窗';
+ $('#reader').classList.toggle('preview',custom);
  paintRoom($('#picture canvas'),item.scene);
  display('reader',name+' · '+item.city);
  if(model.live)renderInteraction(item,custom);
- if(!custom)priorParallel=fromOther?.id||null;
+
  if(custom&&model.live){$('#submitOnline').hidden=false;prepareCheck()}
 }
 function randomRoom(){
- if(!rooms.length)return openWrite();
+ if(!rooms.length)return startStory();
  const list=rooms.map((_,i)=>i).filter(i=>!seen.has(rooms[i].id));
  if(!list.length)rooms.forEach((_,i)=>{if(current!==i||rooms.length===1)list.push(i)});
  read(list[Math.floor(Math.random()*list.length)]);
 }
 $('#random').onclick=$('#begin').onclick=randomRoom;
-$('#next').onclick=()=>read((current+1)%rooms.length);
-$('#about').onclick=()=>display('guide','关于本站');
+$('#next').onclick=()=>rooms.length>1?read((current+1)%rooms.length):startStory();
+$('#guideLink').onclick=$('#about').onclick=()=>display('guide','关于本站');
 $('#dismiss').onclick=()=>panel.close();
 panel.addEventListener('click',e=>{if(e.target===panel)panel.close()});
 panel.addEventListener('keydown',e=>{
@@ -92,7 +106,11 @@ panel.addEventListener('keydown',e=>{
  if(e.key==='ArrowRight'||e.key==='ArrowLeft')read((current+(e.key==='ArrowRight'?1:-1)+rooms.length)%rooms.length);
 });
 function choose(i){
- choice=i;Array.from($('#scenes').children).forEach((el,j)=>el.setAttribute('aria-pressed',String(j===i)));
+ choice=i;
+ $('#sceneName').textContent=styles[i][0];
+ paintRoom($('#scenePicker canvas'),i);
+ $('#scenePicker').open=false;
+ Array.from($('#scenes').children).forEach((el,j)=>el.setAttribute('aria-pressed',String(j===i)));
 }
 styles.forEach(([label],i)=>{
  const b=document.createElement('button'),c=paper(60,44);b.type='button';b.setAttribute('aria-label',label);
@@ -105,17 +123,23 @@ function openWrite(){
  }
  openForm();
 }
-$('#write').onclick=$('#vacant').onclick=()=>{if(model.live)setTopic(null);openWrite()};
+function startStory(){
+ if(model.live)setTopic(null);
+ openWrite();
+}
+$('#write').onclick=$('#vacant').onclick=startStory;
 $('#edit').onclick=openForm;
 function openForm(){
- if(model.live){clearCheck();clearEndingCheck()}
+ if(model.live){clearCheck()}
  const now=new Date();
  if(!$('#time').value)$('#time').value=[now.getHours(),now.getMinutes()].map(n=>String(n).padStart(2,'0')).join(':');
  display('compose','写下今夜');
 };
-for(const key of ['#note']){
- $(key).oninput=()=>$(key).setCustomValidity($(key).value.trim()?'':'请写几个字吧');
-}
+$('#note').oninput=()=>{
+ const note=$('#note');
+ note.setCustomValidity(note.value.trim()?'':'请写几个字吧');
+ $('#charCount').textContent=note.value.length+' / 200';
+};
 $('#compose').onsubmit=e=>{
  e.preventDefault();
  draft={cityId:writingCity?.id||null,city:writingCity?.name||'不显示城市',time:$('#time').value.slice(0,5),scene:choice,text:$('#note').value.trim().replace(/\s+/g,' ')};
@@ -128,6 +152,7 @@ function download(blob,name){
 }
 if($('#json'))$('#json').onclick=()=>download(new Blob([JSON.stringify(draft,null,2)+'\n'],{type:'application/json'}),'night-'+Date.now()+'.json');
 $('#postcard').onclick=()=>{
+ toggleMore(false);
  const item=current<0?draft:rooms[current];
  const extra=Math.max(0,Math.ceil((item.text.length-86)/16))*65;
  const c=paper(900,1300+extra),{g,r,grad}=brush(c);

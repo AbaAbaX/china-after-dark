@@ -1,127 +1,274 @@
 <!doctype html>
 <html lang="zh-Hans">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>中国不眠之夜 · 故事审核</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>中国不眠之夜 · 故事审核</title>
 <style>
-body{background:#0e132d;color:#f9edda;font:16px/1.7 system-ui,sans-serif;max-width:760px;padding:1.5rem;margin:auto}h1{font:700 clamp(21px,5vw,28px) serif;color:#ffda93}
-form{padding:24px;border:1px solid #404364;border-radius:12px;background:#191e3d;margin:24px 0}
-input{display:block;width:100%;box-sizing:border-box;border:1px solid #646b94;padding:10px;border-radius:6px;background:#0e132d;color:inherit;margin:10px 0 16px;font:inherit}
-details{margin:12px 0}details form{margin:8px 0;padding:12px}blockquote{margin:8px 0;padding:8px 12px;border-left:2px solid #f2c787;overflow-wrap:anywhere}.meta{color:#eed6a9}.filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-button:disabled{opacity:.6}button{margin-bottom:6px}#logout{margin-left:4px}#message{display:block;margin:12px 0}
-article{border:1px solid #404364;background:#191e3d;border-radius:12px;padding:18px;margin:16px 0}
-button,select{background:#2d355a;color:inherit;border:none;border-radius:6px;cursor:pointer;font:inherit;padding:7px 14px;margin-right:10px}
-select{color-scheme:dark}small,#message{color:#c3c8dc}.ok{background:#ffd48d;color:#27192f}p{overflow-wrap:anywhere;font-size:18px}
+:root{color-scheme:dark;--gold:#ffda94;--line:#353953;--muted:#b4bbd5}
+*{box-sizing:border-box}
+body{margin:0;background:#0d1227;color:#fcf3e4;font:16px/1.65 system-ui,sans-serif}
+.wrap{max-width:860px;margin:auto;padding:36px 24px 70px}
+header,nav,.filters,footer,.byline{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.byline{justify-content:space-between}
+h1,h2{font:700 26px/1.4 "Songti SC",serif;color:var(--gold);margin:0}
+h1 small{display:block;color:var(--muted);font:14px system-ui;letter-spacing:.14em;margin-bottom:5px}
+h2{margin-bottom:16px;font-size:21px}
+a{color:inherit;text-decoration:none}
+form,article{border:1px solid var(--line);border-radius:13px;background:#181e39;margin:18px 0;padding:22px}
+#login{max-width:420px;margin:11vh auto 0}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select{border:1px solid #404764;border-radius:7px;background:#282e4d;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--gold)}
+button:disabled{opacity:.5;cursor:default}
+input,textarea{display:block;width:100%;background:#0d1227;border:1px solid #484f70;border-radius:7px;margin:6px 0 18px;padding:10px;resize:vertical}
+label{display:block;color:#e4e6f0;font-size:15px}
+nav{margin:28px 0 20px;border-bottom:1px solid var(--line);gap:26px}
+nav button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--muted);padding:10px 0}
+nav button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+nav span{font:13px system-ui;color:var(--gold);margin-left:5px}
+#refresh{margin-left:auto}
+.byline,small,#message,#questionStatus{font-size:14px;color:var(--muted)}
+.byline strong{color:var(--gold);font-weight:500}
+#message{text-align:center;display:block;padding:12px 0}
+#message:empty{display:none}
+p,blockquote{line-height:1.8;overflow-wrap:anywhere}
+p{font-size:18px;margin:12px 0 18px}
+blockquote,.context{margin:12px 0;padding:12px 14px;background:#10162c;border-left:2px solid #807391;color:#d4d6ed;font-size:15px}
+footer{padding-top:15px;border-top:1px solid var(--line)}
+.ok{background:var(--gold);color:#251929;border-color:transparent;font-weight:600}
+#more{margin:15px auto;display:block}
+#dateHelp{display:block;margin-bottom:16px}
+#dailySettings{max-width:640px}
+#questionDay{max-width:240px}
+[hidden]{display:none!important}
+@media(max-width:540px){
+ .wrap{padding:20px 14px}nav{gap:14px}article,form{padding:15px}
+ select,button{padding:8px 10px;font-size:14px}.filters{gap:6px}
+ .byline{gap:4px}h1{font-size:22px}#kind{max-width:39vw}
+}
 </style>
-<h1>中国不眠之夜 · 故事审核</h1>
+<div class="wrap">
+<header>
+ <h1><small><a href="/">中国不眠之夜</a></small>故事审核</h1>
+ <button id="logout" hidden>退出</button>
+</header>
 <form hidden id="login" autocomplete="off">
-<label for="key">管理密钥</label>
-<input type="password" id="key" placeholder="粘贴你的管理密钥" autocomplete="off" spellcheck="false" required>
-<button type="submit" class="ok">进入审核台</button><small>刷新页面后需重新登录</small>
+ <label for="key">管理密钥</label>
+ <input type="password" id="key" placeholder="粘贴你的管理密钥" autocomplete="off" spellcheck="false" required>
+ <footer><button type="submit" class="ok">进入审核台</button><small>刷新页面后需重新登录</small></footer>
 </form>
 <section id="tools" hidden>
-<p id="queueCounts" aria-live="polite"></p>
-<div class="filters">
-<select aria-label="内容类型" id="kind"><option value="stories">所有故事</option><option value="poll">带选择题</option><option value="topic">每日问题投稿</option><option value="endings">故事后续</option></select>
-<select aria-label="状态" id="state"><option value="pending">待审核</option><option value="approved">已公开</option><option value="hidden">已下架</option><option value="rejected">已拒绝</option></select>
-<button id="refresh">刷新</button><button id="logout" hidden>退出</button>
-</div>
-<details id="dailySettings"><summary>设置每日问题</summary>
-<p id="todayQuestion"></p>
-<form id="questionForm"><label>日期（北京时间）<input id="questionDay" required type="date"></label>
-<label>问题<input id="questionText" required maxlength="80"></label>
-<button class="ok" type="submit">保存问题</button><small id="questionStatus" role="status"></small>
-</form></details>
+ <nav aria-label="审核队列">
+  <button data-section="stories" aria-pressed="true">故事<span id="storyTotal"></span></button>
+  <button data-section="endings" aria-pressed="false">后续<span id="endingTotal"></span></button>
+  <button data-section="daily" aria-pressed="false">每日问题</button>
+ </nav>
+ <div class="filters">
+  <select aria-label="状态" id="state">
+   <option value="pending">待审核</option><option value="approved">已通过</option>
+   <option value="hidden">已下架</option><option value="rejected">已拒绝</option>
+  </select>
+  <select aria-label="内容类型" id="kind">
+   <option value="stories">全部故事</option><option value="poll">带投票</option><option value="topic">每日回答</option>
+  </select>
+  <button id="refresh">刷新</button>
+ </div>
+ <section id="dailySettings" hidden>
+  <form id="questionForm">
+   <h2>今夜一问</h2>
+   <label>日期（北京时间）<input id="questionDay" required type="date"></label>
+   <label>问题<textarea id="questionText" rows="3" required maxlength="80"></textarea></label>
+   <small id="dateHelp"></small>
+   <footer><button class="ok" type="submit">保存问题</button><span id="questionStatus" role="status"></span></footer>
+  </form>
+ </section>
 </section>
 <span id="message" role="status"></span>
-<main></main><button hidden id="more">加载更多</button>
+<main></main>
+<button hidden id="more">加载更多</button>
+</div>
 <script>
 const names=new Map(/* NAMES */);
-const $=s=>document.querySelector(s);
-let after=0,revision=0,adminKey='',currentQuestion;
+const $=selector=>document.querySelector(selector);
+const sections=document.querySelectorAll('[data-section]');
+const stateNames={pending:'待审核',approved:'已公开',hidden:'已下架',rejected:'未通过'};
+let after=0,revision=0,adminKey='',section='stories',previous='',today='';
+
+function showSection(name){
+ section=name;
+ for(const button of sections)button.setAttribute('aria-pressed',String(button.dataset.section===name));
+ $('.filters').hidden=name==='daily';
+ $('#dailySettings').hidden=name!=='daily';
+ $('#kind').hidden=name!=='stories';
+ $('#kind').value='stories';
+ $('#state').value='pending';
+ $('#message').textContent='';
+ $('main').replaceChildren();
+ $('#more').hidden=true;
+}
 function lock(message=''){
- revision++;adminKey='';$('#key').value='';$('#state').value='pending';
- $('main').replaceChildren();$('#tools').hidden=$('#more').hidden=true;
- $('#queueCounts').textContent=$('#todayQuestion').textContent=$('#questionStatus').textContent='';
- $('#questionForm').reset();$('#dailySettings').open=false;currentQuestion=null;
- $('#login').hidden=false;$('#message').textContent=message;$('#key').focus();
+ revision++;
+ adminKey='';
+ $('#key').value='';
+ showSection('stories');
+ $('#tools').hidden=$('#logout').hidden=true;
+ $('#storyTotal').textContent=$('#endingTotal').textContent=$('#questionStatus').textContent='';
+ $('#questionForm').reset();
+ $('#login').hidden=false;
+ $('#message').textContent=message;
+ $('#key').focus();
 }
 async function request(params,body){
  const headers=adminKey?{Authorization:'Bearer '+adminKey}:{};
  const options={headers,cache:'no-store',mode:'same-origin',redirect:'error'};
  if(body){headers['Content-Type']='application/json';options.method='POST';options.body=JSON.stringify(body)}
- const res=await fetch('/admin/api'+params,options);
- if(res.status===401){const message=adminKey?'密钥无效，请重试。':'';lock(message);throw Error(message)}
- if(!res.headers.get('content-type')?.includes('application/json'))throw Error('请刷新页面并重新登录');
- const data=await res.json();if(!res.ok)throw Error(data.error);
+ const response=await fetch('/admin/api'+params,options);
+ if(response.status===401){
+  const message=adminKey?'密钥无效，请重试。':'';
+  lock(message);
+  throw Error(message);
+ }
+ if(!response.headers.get('content-type')?.includes('application/json'))throw Error('请刷新页面并重新登录');
+ const data=await response.json();
+ if(!response.ok)throw Error(data.error);
  return data;
 }
 function appendText(box,tag,text,className=''){
  const element=document.createElement(tag);
- element.className=className;element.textContent=text;box.append(element);
+ element.className=className;
+ element.textContent=text;
+ box.append(element);
+ return element;
 }
 function card(story,from,kind){
- const box=document.createElement('article'),title=document.createElement('small'),p=document.createElement('p');
- title.textContent=(names.get(story.cityId)||'未标注城市')+' · '+story.time+' · '+['阅读','电脑','厨房','花房','电影','唱片','洗衣','书桌','卧室'][story.scene]+'  |  '+new Date(story.created*1000).toLocaleString('zh-CN');
- p.textContent=story.text;box.append(title,p);
- if(story.prompt){
-  appendText(box,'div','如果是你 · '+story.prompt,'meta');
-  appendText(box,'small','① '+story.a+'　② '+story.b);
- }
- if(story.topicPrompt)appendText(box,'p',story.topicDay+' · '+story.topicPrompt,'meta');
+ const box=document.createElement('article');
+ const meta=appendText(box,'div','','byline');
+ const location=names.get(story.cityId)||'未标注城市';
+ const scene=['阅读','电脑','厨房','花房','电影','唱片','洗衣','书桌','卧室'][story.scene];
+ appendText(meta,'strong',[location,story.time,scene].join(' · '));
+ appendText(meta,'small',new Date(story.created*1000).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})+' 提交');
+ if(story.topicPrompt)appendText(box,'p',story.topicDay+' · '+story.topicPrompt,'context');
  if(story.original){
-  appendText(box,'small','原故事 · '+({approved:'已公开',pending:'待审核',hidden:'已下架',rejected:'未通过'}[story.parentState]));
-  appendText(box,'blockquote',story.original);
+  appendText(box,'blockquote','原稿（'+stateNames[story.parentState]+'） '+story.original);
+  appendText(box,'small','作者后续');
  }
+ appendText(box,'p',story.text);
+ if(story.prompt){
+  appendText(box,'blockquote','投票 · '+story.prompt+'　① '+story.a+'　② '+story.b);
+ }
+ const blocked=kind==='endings'&&story.parentState!=='approved';
+ if(blocked)appendText(box,'p',story.parentState==='rejected'?'原稿未通过，后续无法公开。':'原稿公开后，这篇后续才可公开。','context');
  const ops={pending:['approved','rejected'],approved:['hidden'],hidden:['approved'],rejected:[]};
+ const controls=appendText(box,'footer','');
+ controls.hidden=!ops[from].length;
  for(const to of ops[from]){
-  const b=document.createElement('button');b.textContent={approved:'通过并公开',rejected:'拒绝',hidden:'下架'}[to];
-  if(to==='approved'){b.className='ok';b.disabled=kind==='endings'&&story.parentState!=='approved'}
-  b.onclick=async()=>{
-    for(const button of box.querySelectorAll('button'))button.disabled=true;
-    try{await request('',{id:story.id,from,to,kind:kind==='endings'?'endings':'stories'});await load();$('#message').textContent='已处理'}
-    catch(e){$('#message').textContent=e.message;for(const button of box.querySelectorAll('button'))button.disabled=false}
+  const verb={approved:from==='hidden'?'恢复公开':'通过并公开',rejected:'拒绝',hidden:'下架'}[to];
+  const button=appendText(controls,'button',verb,to==='approved'?'ok':'');
+  button.disabled=to==='approved'&&blocked;
+  button.onclick=async()=>{
+   if(to!=='approved'&&!confirm(to==='rejected'?'确认拒绝这篇稿件？拒绝后不能恢复。':'确认下架？刷新后访客将无法看到此内容。'))return;
+   const active=Array.from(controls.querySelectorAll('button:enabled'));
+   for(const item of active)item.disabled=true;
+   const marker=revision;
+   try{
+    await request('',{id:story.id,from,to,kind});
+    if(marker!==revision)return;
+    await load(true,'已处理');
+   }catch(error){
+    if(marker!==revision)return;
+    $('#message').textContent=error.message;
+    for(const item of active)item.disabled=false;
+   }
   };
-  box.append(b);
  }
  $('main').append(box);
 }
-async function load(reset=true){
- const marker=++revision,state=$('#state').value,kind=$('#kind').value;
+async function load(reset=true,notice=''){
+ const marker=++revision;
+ const state=$('#state').value;
+ const kind=section==='endings'?'endings':$('#kind').value;
  if(reset){after=0;$('main').replaceChildren()}
- $('#more').hidden=true;$('#message').textContent='读取中…';
+ $('#more').hidden=true;
+ $('#message').textContent='读取中…';
  try{
   const data=await request('?state='+state+'&kind='+kind+'&after='+after);
   if(marker!==revision)return;
-  $('#tools').hidden=false;$('#login').hidden=true;$('#logout').hidden=!adminKey;
-  if(data.counts)$('#queueCounts').textContent='待审核 · '+data.counts.stories+' 篇故事 · '+data.counts.endings+' 篇后续';
-  if(data.question){
-   currentQuestion=data.question;
-   $('#todayQuestion').textContent=currentQuestion.day+' · '+currentQuestion.prompt;
-   $('#questionDay').min=currentQuestion.day;
-   if(!$('#questionDay').value)$('#questionDay').value=currentQuestion.day;
+  $('#tools').hidden=false;
+  $('#login').hidden=true;
+  $('#logout').hidden=!adminKey;
+  $('#storyTotal').textContent=data.counts.stories+' 待审';
+  $('#endingTotal').textContent=data.counts.endings+' 待审';
+  today=data.question.day;
+  $('#questionDay').min=today;
+  data.rows.forEach(row=>card(row,state,section));
+  after=data.after;
+  $('#more').hidden=!after;
+  $('#message').textContent=notice||(!data.rows.length?'这个队列暂时没有稿件。':'');
+ }catch(error){
+  if(marker===revision){
+   $('#message').textContent=error.message;
+   $('#more').hidden=!after;
   }
-  data.rows.forEach(row=>card(row,state,kind));after=data.after;
-  $('#more').hidden=!after;$('#message').textContent=data.rows.length?'':'暂无故事';
- }catch(e){if(marker===revision)$('#message').textContent=e.message}
+ }
 }
-$('#login').onsubmit=async e=>{
- e.preventDefault();adminKey=$('#key').value.trim();$('#key').value='';
- const button=$('#login button');button.disabled=true;
+const saveButton=$('#questionForm button');
+async function loadQuestion(){
+ const marker=++revision;
+ const day=$('#questionDay').value;
+ $('#questionStatus').textContent='';
+ $('#questionText').value='';
+ $('#questionText').disabled=saveButton.disabled=true;
+ $('#dateHelp').textContent='读取中…';
+ try{
+  const data=await request('?day='+encodeURIComponent(day));
+  if(marker!==revision)return;
+  $('#questionText').value=data.question.prompt;
+  previous=data.scheduled?data.question.prompt:'';
+  $('#questionText').disabled=saveButton.disabled=!!data.locked;
+  $('#dateHelp').textContent=data.locked?'已收到回答，原题已锁定。':data.scheduled?'已排期。收到第一份回答前可修改。':'当前使用轮换题库。可填写自己的题目。';
+ }catch(error){if(marker===revision)$('#dateHelp').textContent=error.message}
+}
+for(const button of sections){
+ button.onclick=()=>{
+  showSection(button.dataset.section);
+  if(section==='daily'){$('#questionDay').value=today;loadQuestion()}
+  else load();
+ };
+}
+$('#login').onsubmit=async event=>{
+ event.preventDefault();
+ adminKey=$('#key').value.trim();
+ $('#key').value='';
+ const button=$('#login button');
+ button.disabled=true;
  try{await load()}finally{button.disabled=false}
 };
 $('#logout').onclick=()=>lock('已退出');
 window.addEventListener('pagehide',()=>{if(adminKey)lock()});
+$('#questionDay').onchange=loadQuestion;
 $('#questionForm').onsubmit=async event=>{
  event.preventDefault();
- const button=$('#questionForm button');button.disabled=true;
+ if(saveButton.disabled)return;
+ const marker=revision;
+ const day=$('#questionDay').value,prompt=$('#questionText').value.trim();
+ if(!prompt){$('#questionStatus').textContent='请输入问题。';return}
+ saveButton.disabled=$('#questionText').disabled=true;
  $('#questionStatus').textContent='保存中…';
  try{
-  const {question}=await request('',{action:'question',day:$('#questionDay').value,prompt:$('#questionText').value.trim()});
-  await load();
-  $('#questionStatus').textContent='已保存 '+question.day;
- }catch(error){$('#questionStatus').textContent=error.message}
- finally{button.disabled=false}
+  await request('',{action:'question',day,prompt,previous});
+  if(marker!==revision)return;
+  previous=prompt;
+  $('#dateHelp').textContent='已排期。收到第一份回答前可修改。';
+  $('#questionStatus').textContent='已保存 '+day;
+ }catch(error){
+  if(marker===revision)$('#questionStatus').textContent=error.message;
+ }finally{
+  if(marker===revision)saveButton.disabled=$('#questionText').disabled=false;
+ }
 };
-$('#kind').onchange=$('#state').onchange=$('#refresh').onclick=()=>load();$('#more').onclick=()=>load(false);load();
+$('#kind').onchange=$('#state').onchange=$('#refresh').onclick=()=>load();
+$('#more').onclick=()=>load(false);
+load();
 </script>
 </html>

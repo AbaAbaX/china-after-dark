@@ -31,14 +31,18 @@ let html=read('src/index.html').replace('<head>',()=>'<head>\n<!-- @vant/area-da
   .replace('/* CITY */',()=>read('src/city.js'))
   .replace('/* APP */',()=>read('src/app.js'))
   .replace('/* ROOMS */',()=>data);
+const contribution=live
+  ? '<p id="notice" role="status"></p><div id="check"></div><button type="button" id="submitOnline" class="gold small" disabled>匿名投稿</button>'
+  : '<button id="json">保存投稿草稿</button><span>样稿只会在你的设备上保存文件，不会公开发布。</span>';
+html=html.replace('<!-- CONTRIBUTION -->',contribution);
 mkdirSync(outDir,{recursive:true});
 if(live){
   html=html
     .replace('<span id="sample">样稿 · 故事均为虚构</span>','')
     .replace('<main id="world">','<button id="liveStatus" role="status">正在读取城市夜景…</button><main id="world">')
     .replace('本地样稿的故事均为虚构。','公开的故事均经过审核。')
-    .replace('仅在本机生成明信片，不会自动公开。','预览后可自行决定是否匿名投稿。审核通过后对所有人公开。')
-    .replace(/<div id="contribute".*?<\/div>/,'<div id="contribute" hidden><p id="notice" role="status"></p><div id="check"></div><button type="button" id="submitOnline" class="gold small" disabled>匿名投稿</button><section id="receiptBox" hidden><label>请保存匿名回访凭证<input readonly id="receiptReady"></label><button type="button" id="copyReceipt">复制凭证</button> <button type="button" id="checkReceipt">查投稿</button></section></div>')
+    .replace('<p class="hint">公开的故事', '<p>给故事留一盏灯，或用「•••」收藏。投稿后到「我的夜晚」查看审核进度、备份凭证或补写后续。</p><p class="hint">公开的故事')
+    .replace('仅在本机生成明信片，不会自动公开。','匿名投稿经审核后公开，请避开姓名和联系方式。')
     .replace('/* LIVE */',()=>read('src/live.js')+'\n'+read('src/interactions.js')+'\n$("#world").inert=true;loadLibrary();');
   mkdirSync('dist/admin',{recursive:true});
   writeFileSync('dist/_headers',read('src/_headers'));

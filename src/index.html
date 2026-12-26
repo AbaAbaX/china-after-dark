@@ -11,6 +11,9 @@
 </head>
 <body>
 <svg width="0" height="0" class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <symbol id="moon" viewBox="0 0 24 24"><path d="M20.8 14A9 9 0 0 1 10 3.2a9 9 0 1 0 10.8 10.8Z"/><path d="M17 3v6m-3-3h6"/></symbol>
+ <symbol id="lantern" viewBox="0 0 24 24"><path d="M7 6h10l3 5-2 7H6l-2-7zm4 12v3m2-3v3M9 3h6M12 3v3m-2 1-1 4 1 6m4-10 1 4-1 6"/></symbol>
+ <symbol id="mark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-5-6 5z"/></symbol>
  <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
  <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
  <symbol id="cloud" viewBox="0 0 24 24"><path d="M5 14a4 4 0 0 1 0-8 6 6 0 0 1 11.4 1H18a3.5 3.5 0 1 1 0 7M8 12l-2 5m7-3-2 6m6-3-1 3"/></symbol>
@@ -34,12 +37,11 @@
  <div class="shade"></div>
  <header>
    <div class="identity"><button id="home" class="brand" aria-label="中国不眠之夜，返回全国夜景"><svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><path d="M3 29V7h4V3h18v4h4v22h3v2H0v-2zm3 0h20V9H6z" fill-rule="evenodd"/><path d="M9 12h5v5H9zm9 0h5v5h-5zM9 20h5v5H9zm9 0h5v9h-5zM19 0h4v4h-4z"/></svg><span>中国不眠之夜</span></button>
-    <button id="station" aria-haspopup="dialog"><svg><use href="#pin"/></svg><span>全国夜景</span><svg viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg></button>
    </div>
    <nav aria-label="网站导航">
     <button id="weather" aria-pressed="false" aria-label="切换夜雨"><svg><use href="#cloud"/></svg><span>下点雨</span></button>
     <button id="about" aria-label="关于本站"><svg><use href="#book"/></svg><span>关于本站</span></button>
-    <button id="myStory" hidden>查投稿</button>
+    <button id="myStory" aria-label="我的夜晚" hidden><svg><use href="#moon"/></svg><span>我的夜晚</span><i hidden></i></button>
     <button id="write" class="outline"><svg><use href="#pen"/></svg>写下今夜</button>
    </nav>
  </header>
@@ -51,7 +53,7 @@
    <button class="gold" id="random"><svg viewBox="0 0 22 22" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" stroke="none" d="M4 1h14v2h2v2h1v12h-1v2h-2v2H4v-2H2v-2H1V5h1V3h2zm1 4v3h3V5zm9 0v3h3V5zm-4.5 4.5v3h3v-3zM5 14v3h3v-3zm9 0v3h3v-3z"/></svg><span>随机敲窗</span></button>
     <button id="travel">城市漫游<svg><use href="#arrow"/></svg></button>
    </div>
-   <section id="today" hidden aria-labelledby="todayHeading"><small id="todayHeading">今夜，同一个问题</small><p id="todayPrompt"></p><button id="answerToday">写下我的回答</button><button id="browseToday">看看各城的回答</button></section>
+   <button id="today" hidden aria-haspopup="dialog"><span>今夜一问</span><span id="todayPrompt"></span><svg><use href="#arrow"/></svg></button>
  </div>
  <span id="sample">样稿 · 故事均为虚构</span>
  <div id="progress" aria-live="polite"><div aria-hidden="true"></div><span></span></div>
@@ -80,64 +82,108 @@
   <article id="reader" hidden>
     <div id="picture"><canvas width="60" height="44" aria-hidden="true"></canvas><span id="door"></span></div>
     <div class="pad">
-     <div class="address"><button id="city" type="button"></button><time></time><button id="same" hidden>平行夜晚 ↗</button></div>
+     <div class="address">
+      <button id="city" type="button"></button><time></time>
+      <button id="moreStory" type="button" aria-label="更多操作" aria-expanded="false" aria-controls="moreActions">•••</button>
+     </div>
+     <div id="moreActions" hidden>
+      <button type="button" id="watch" hidden><svg><use href="#mark"/></svg><span>收藏</span></button>
+      <button type="button" id="postcard"><svg><use href="#down"/></svg>保存明信片</button>
+      <button type="button" id="same" hidden>平行夜晚 ↗</button>
+     </div>
+     <small id="roomTopic" hidden></small>
      <p id="story"></p><p id="otherTime" hidden></p>
      <section id="interact" hidden aria-label="故事互动">
-      <small id="roomTopic" hidden></small>
-      <div id="roomPoll" hidden><p id="pollPrompt"></p><div id="pollChoices"></div><small id="pollResult" role="status"></small></div>
-      <button type="button" id="later" hidden>后来呢？</button>
-      <button type="button" id="watch" hidden>等一个后来</button>
-      <p id="endingText" hidden></p>
-      <button type="button" id="lamp" aria-pressed="false">我也醒着</button>
-      <small id="lampCount" role="status"></small><small id="reactionError" role="status"></small>
+       <details id="roomPoll" hidden>
+        <summary><span id="pollPrompt"></span></summary>
+        <div id="pollChoices"></div><small id="pollResult" role="status"></small>
+       </details>
+       <button type="button" id="later" aria-controls="endingText" hidden>后来呢？</button>
+       <p id="endingText" hidden></p>
      </section>
-     <div class="actions">
-       <button id="postcard"><svg><use href="#down"/></svg>保存明信片</button>
-       <button id="next" class="gold small">下一扇窗<svg><use href="#arrow"/></svg></button>
+     <small id="reactionError" role="status"></small>
+     <div class="actions" id="readActions">
+       <button type="button" id="lamp" aria-pressed="false" hidden><svg><use href="#lantern"/></svg><span>留盏灯</span><small id="lampCount" aria-live="polite"></small></button>
+       <button id="next" class="gold small"><span>下一扇窗</span><svg><use href="#arrow"/></svg></button>
        <button id="edit" hidden>继续编辑</button>
+       <button id="returnList" hidden>返回列表</button>
      </div>
-     <div id="contribute" hidden><button id="json">保存投稿草稿</button><span>样稿只会在你的设备上保存文件，不会公开发布。</span></div>
+     <div id="contribute" hidden><!-- CONTRIBUTION --></div>
     </div>
   </article>
   <form class="pad" id="compose" hidden>
     <h3>写下今夜</h3>
+    <div id="topicHeading" hidden><p id="composeTopic"></p><button id="removeTopic" type="button" aria-label="改为普通投稿"><svg><use href="#close"/></svg></button></div>
+    <label for="note" id="writeLabel">这么晚了，你为什么还没睡？</label>
+    <div class="writingPaper"><textarea required id="note" rows="4" maxlength="200" placeholder="刚刚，楼下的猫终于肯让我摸了。"></textarea><small id="charCount">0 / 200</small></div>
     <div class="fields">
-     <div class="cityField"><span>故事发生在哪座城市？</span><button type="button" id="place" aria-haspopup="dialog">不显示城市</button></div>
+     <div class="cityField"><span>城市</span><button type="button" id="place" aria-haspopup="dialog">不显示城市</button></div>
      <label>时间<input required id="time" type="time"></label>
     </div>
-    <label>这么晚了，你为什么还没睡？<textarea required id="note" rows="3" maxlength="200" placeholder="刚刚，楼下的猫终于肯让我摸了。"></textarea></label>
-    <section id="composeExtras" hidden>
-     <p id="composeTopic" hidden></p><button id="removeTopic" type="button" hidden>改为普通投稿</button>
-     <details id="pollFields"><summary>如果是你（可选）</summary>
-      <label>想问读者什么？<input id="choicePrompt" maxlength="60"></label>
+    <details id="scenePicker">
+      <summary><canvas width="60" height="44" aria-hidden="true"></canvas><span id="sceneName"></span><small>换间房</small></summary>
+      <div id="scenes" role="group" aria-label="挑一间房"></div>
+    </details>
+    <details id="composeExtras" hidden>
+     <summary id="extrasLabel">添加投票或后续</summary>
+     <div id="extrasMenu"><button type="button" id="addPoll">＋ 投票</button><button type="button" id="addEnding">＋ 后续</button></div>
+     <div id="pollFields" hidden>
+      <button type="button" id="removePoll">移除投票</button>
+      <label>如果是你？<input id="choicePrompt" maxlength="60" placeholder="想问读者什么？"></label>
       <div class="optionFields"><label>选项一<input id="choiceA" maxlength="32"></label><label>选项二<input id="choiceB" maxlength="32"></label></div>
-     </details>
-     <details id="endingFields"><summary>后来呢（可选）</summary><label>后来发生了什么？<textarea id="initialEnding" rows="3" maxlength="300"></textarea></label></details>
-     <p id="composeError" role="status"></p>
-    </section>
-    <div class="choose">挑一间房</div>
-    <div id="scenes" role="group" aria-label="挑一间房"></div>
+     </div>
+     <div id="endingFields" hidden><button type="button" id="removeEnding">移除后续</button><label>后来发生了什么？<textarea id="initialEnding" rows="3" maxlength="300"></textarea></label></div>
+    </details>
+    <p id="composeError" role="status"></p>
     <p class="hint">仅在本机生成明信片，不会自动公开。</p>
     <button class="gold small" type="submit">预览我的窗户<svg><use href="#arrow"/></svg></button>
   </form>
   <section class="pad" id="topicView" hidden>
-   <h3>今夜，同一个问题</h3><p id="topicTitle"></p>
+   <h3>今夜一问</h3><p id="topicTitle"></p>
    <button type="button" id="topicCompose" class="gold small">写下我的回答</button>
-   <div id="topicAnswers"></div>
+   <div id="topicAnswers" class="nightList"></div>
   </section>
   <section class="pad" id="authorView" hidden>
-   <h3>查投稿</h3>
-   <form id="receiptForm"><label>匿名回访凭证<input id="receiptInput" type="password" autocomplete="off" spellcheck="false"></label>
-   <button type="submit" class="gold small">查询</button></form>
-   <div id="savedReceipts"></div><div id="watchedStories"></div>
-   <p id="authorStatus" role="status"></p><p id="authorStory" hidden></p>
-   <form id="endingForm" hidden><label>补写后来<textarea id="newEnding" maxlength="300" rows="3" required></textarea></label>
-   <div id="endingCheck"></div><button id="sendEnding" type="submit" class="gold small" disabled>送审后续</button></form>
+    <h3>我的夜晚</h3>
+    <div id="shelf">
+      <div class="shelfNav" role="group" aria-label="我的夜晚">
+       <button type="button" id="myPosts" aria-pressed="true">我的投稿</button>
+       <button type="button" id="myWatches" aria-pressed="false">收藏</button>
+      </div>
+      <div id="postsSection">
+       <div id="savedReceipts" class="nightList"></div>
+       <details id="importReceipt"><summary>用回访凭证找回投稿</summary>
+        <form id="receiptForm"><label>匿名回访凭证<input id="receiptInput" type="password" autocomplete="off" spellcheck="false" required placeholder="粘贴投稿时保存的凭证"></label>
+        <button type="submit" class="gold small">查看投稿</button></form>
+       </details>
+      </div>
+      <div id="watchedStories" class="nightList" hidden></div>
+      <button type="button" id="guideLink">关于本站</button>
+    </div>
+    <section id="postDetail" hidden>
+     <button type="button" id="returnPosts">‹ 我的投稿</button>
+     <p id="authorStatus" role="status"></p><p id="authorStory" hidden></p>
+     <details id="backup" hidden><summary>备份回访凭证</summary>
+      <p class="hint">凭证可在其他设备查稿和补写，请自己保管。</p>
+      <input id="backupValue" aria-label="回访凭证" readonly><button type="button" id="backupCopy">复制凭证</button>
+     </details>
+     <button id="writeEnding" class="gold small" hidden>补写后来</button>
+     <form id="endingForm" hidden><label>后来发生了什么？<textarea id="newEnding" maxlength="300" rows="3" required></textarea></label>
+     <p id="endingStatus" class="hint" role="status"></p><div id="endingCheck"></div><button id="sendEnding" type="submit" class="gold small" disabled>送审后续</button></form>
+    </section>
+  </section>
+  <section class="pad" id="successView" hidden>
+   <h3>今夜已寄出</h3><p id="delivery"></p><p id="savedHint" class="hint"></p>
+   <details id="receiptBox"><summary>备份回访凭证</summary>
+    <p class="hint">可在其他设备查稿和补写，请自己保管。</p>
+    <input readonly id="receiptReady" aria-label="匿名回访凭证"><button type="button" id="copyReceipt">复制凭证</button>
+   </details>
+   <div class="actions"><button id="checkReceipt">看我的投稿</button><button id="backHome" class="gold small">回到夜景</button></div>
   </section>
   <section class="pad" id="guide" hidden>
     <h3>关于中国不眠之夜</h3>
     <p>有时，知道对面还有一扇窗亮着，就觉得这个夜没那么长了。</p>
-    <p>点击「城市漫游」选择一座城，或在故事里点城市名。敲窗只会遇见这里的故事。想去别的地方，就点「平行夜晚」，遇见另一座城里曾在相近时刻醒着的人。</p>
+    <p>点击「城市漫游」选择一座城，或在故事里点城市名。敲窗只会遇见这里的故事。想去别的地方，就在故事右上方「•••」里点「平行夜晚」，遇见另一座城里曾在相近时刻醒着的人。</p>
     <p>城市由你选择，网站不会请求定位。也可以选择「不显示城市」。请别写下真实住址或联系方式。</p>
     <p class="hint">本地样稿的故事均为虚构。探访记录只保存在这台设备上。</p>
     <div class="actions"><button id="begin" class="gold small">去敲窗<svg><use href="#arrow"/></svg></button><a id="repo" hidden target="_blank" rel="noopener">GitHub ↗</a></div>

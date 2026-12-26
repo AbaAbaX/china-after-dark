@@ -1,6 +1,6 @@
 import cities from '../../cities.js';
 import {route,send,fail} from '../../server/common.js';
-import {clean,isReceipt,receiptHash,question,checkSubmission} from '../../server/night.js';
+import {chinaDay,clean,isReceipt,receiptHash,question,checkSubmission} from '../../server/night.js';
 const ids=new Set(cities.map(c=>c[0]));
 
 export const onRequest=route(async ({request,env,url,data})=>{
@@ -38,21 +38,30 @@ export const onRequest=route(async ({request,env,url,data})=>{
     if(existing)return send({status:'pending',id:existing.id});
   }
   const daily=topicDay!=null?await question(db):null;
-  if(daily&&(topicDay!==daily.day||topicPrompt!==daily.prompt))return fail(409,'今夜的问题已更新，请返回编辑');
+  const changedQuestion=()=>fail(409,'今夜的问题已更新，请返回编辑，移除题目后可按普通故事投稿。');
+  if(daily&&(topicDay!==daily.day||topicPrompt!==daily.prompt))return changedQuestion();
   const error=await checkSubmission(env,url,token);
   if(error)return error;
 
   const id=crypto.randomUUID();
-  const statements=[
-    db.prepare('INSERT INTO stories (id,city_id,clock,scene,body) VALUES(?,?,?,?,?)').bind(id,cityId,time,scene,body)
-  ];
+  // During verification a moderator could have scheduled a new prompt.
+  // Check it inside the same batch as the writes so a stale answer creates no rows.
+  if(daily&&daily.day!==chinaDay())return changedQuestion();
+  const insert='INSERT INTO stories (id,city_id,clock,scene,body) SELECT ?,?,?,?,?';
+  const values=[id,cityId,time,scene,body];
+  const statements=[daily?
+    db.prepare(insert+' WHERE COALESCE((SELECT prompt FROM daily_questions WHERE day=?),?)=?')
+      .bind(...values,daily.day,daily.prompt,daily.prompt):
+    db.prepare(insert).bind(...values)];
   if(hash||poll||daily){
     statements.push(db.prepare(`INSERT INTO story_details
-      (story_id,receipt_hash,choice_prompt,choice_a,choice_b,topic_day,topic_prompt) VALUES(?,?,?,?,?,?,?)`)
-      .bind(id,hash,poll?.prompt.trim()||null,poll?.a.trim()||null,poll?.b.trim()||null,daily?.day||null,daily?.prompt||null));
+      (story_id,receipt_hash,choice_prompt,choice_a,choice_b,topic_day,topic_prompt)
+      SELECT id,?,?,?,?,?,? FROM stories WHERE id=?`)
+      .bind(hash,poll?.prompt.trim()||null,poll?.a.trim()||null,poll?.b.trim()||null,daily?.day||null,daily?.prompt||null,id));
   }
-  if(ending)statements.push(db.prepare('INSERT INTO story_endings(id,story_id,body) VALUES(?,?,?)')
-    .bind(crypto.randomUUID(),id,ending.trim()));
-  await db.batch(statements);
+  if(ending)statements.push(db.prepare('INSERT INTO story_endings(id,story_id,body) SELECT ?,id,? FROM stories WHERE id=?')
+    .bind(crypto.randomUUID(),ending.trim(),id));
+  const [created]=await db.batch(statements);
+  if(!created.meta.changes)return changedQuestion();
   return send({status:'pending',id},201);
 });

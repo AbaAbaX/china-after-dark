@@ -3,6 +3,10 @@ import {route,send,fail} from '../../server/common.js';
 import {chinaDay,clean,isStory,question} from '../../server/night.js';
 import {checkKey} from '../../server/key.js';
 
+function allowedDay(day){
+  if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day)||day<chinaDay())return false;
+  return Number.isFinite(Date.parse(day)) && new Date(day).toISOString().slice(0,10)===day;
+}
 const keys = new Map();
 async function authorized(request,env) {
   const jwt = request.headers.get('Cf-Access-Jwt-Assertion');
@@ -26,6 +30,15 @@ export const onRequest = route(async ({request,env,data,url})=>{
   }
   const db=env.DB;
   if(request.method==='GET'){
+    if(url.searchParams.has('day')){
+      const day=url.searchParams.get('day');
+      if(!allowedDay(day))return fail(400,'请选择今天或之后的日期');
+      const info=await db.prepare(`
+        SELECT EXISTS(SELECT 1 FROM story_details WHERE topic_day=?) AS locked,
+               EXISTS(SELECT 1 FROM daily_questions WHERE day=?) AS scheduled
+      `).bind(day,day).first();
+      return send({question:await question(db,day),...info});
+    }
     const state=url.searchParams.get('state')||'pending';
     const kind=url.searchParams.get('kind')||'stories';
     const after=Number(url.searchParams.get('after')||0);
@@ -54,15 +67,15 @@ export const onRequest = route(async ({request,env,data,url})=>{
   if(data.action==='question'){
     const day=data.day;
     const prompt=clean(data.prompt,80);
-    if(!prompt||typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day)||
-       !Number.isFinite(Date.parse(day))||new Date(day).toISOString().slice(0,10)!==day||day<chinaDay())
+    if(!prompt||!allowedDay(day)||(data.previous!==undefined&&typeof data.previous!=='string'))
       return fail(400,'请选择今天或之后的日期，并填写问题');
     const result=await db.prepare(`
       INSERT INTO daily_questions(day,prompt)
       SELECT ?,? WHERE NOT EXISTS (SELECT 1 FROM story_details WHERE topic_day=?)
+        AND (? IS NULL OR COALESCE((SELECT prompt FROM daily_questions WHERE day=?),'')=?)
       ON CONFLICT(day) DO UPDATE SET prompt=excluded.prompt
-    `).bind(day,prompt,day).run();
-    if(!result.meta.changes)return fail(409,'这一天已有投稿，请为其他日期设置问题');
+    `).bind(day,prompt,day,data.previous??null,day,data.previous??null).run();
+    if(!result.meta.changes)return fail(409,'这一天已收到投稿或排期已更新，请重新选择日期核对');
     return send({question:{day,prompt}});
   }
   const {id,from,to,kind='stories'}=data;

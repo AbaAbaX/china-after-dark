@@ -143,6 +143,23 @@ test('P0 content, anonymous claims, choice and ending moderation',async t=>{
  const queue=(body,path='/admin/api')=>req(admin,path,body,true);
  const claim=(receipt,extra)=>req(author,'/api/author',{receipt,...extra});
  const receipt='1'.repeat(64),reader='2'.repeat(64);
+ const initial=(await feed()).question;
+ const dayPath='/admin/api?day='+initial.day;
+ assert.equal((await req(admin,dayPath)).http,401);
+ assert.equal((await queue(null,'/admin/api?day=2099-02-29')).http,400);
+ assert.equal((await queue(null,dayPath)).locked,0);
+ const beforeCount=sql.prepare('SELECT count(*) n FROM stories').get().n;
+ const originalFetch=globalThis.fetch;
+ globalThis.fetch=async(...args)=>{
+   assert.equal((await queue({action:'question',day:initial.day,prompt:'午夜过后，谁还在等你？',previous:''})).http,200);
+   return originalFetch(...args);
+ };
+ try{
+   const stale=await req(stories,'/api/stories',{...submit,receipt,topicDay:initial.day,topicPrompt:initial.prompt,ending:'凌晨'});
+   assert.equal(stale.http,409);
+   assert.equal(sql.prepare('SELECT count(*) n FROM stories').get().n,beforeCount);
+   assert.equal((await claim(receipt)).http,404);
+ }finally{globalThis.fetch=originalFetch}
  const daily=(await feed()).question;
  const result=await req(stories,'/api/stories',{...submit,receipt,topicDay:daily.day,topicPrompt:daily.prompt,
    poll:{prompt:'你会告别吗？',a:'会',b:'悄悄走'},ending:'天亮后，我说了再见。'});
@@ -179,5 +196,14 @@ test('P0 content, anonymous claims, choice and ending moderation',async t=>{
  const next=(await queue(null,'/admin/api?kind=endings')).rows.find(row=>row.text==='另一篇后来');
  assert.equal((await queue({id:next.id,from:'pending',to:'approved',kind:'endings'})).http,409);
  assert.equal((await queue({action:'question',day:daily.day,prompt:'已收到回答后禁止替换'})).http,409);
- assert.equal((await queue({action:'question',day:'2099-01-01',prompt:'新的问题'})).http,200);
+ assert.equal((await queue(null,dayPath)).locked,1);
+ const future={action:'question',day:'2099-01-01',prompt:'新的问题',previous:''};
+ const path='/admin/api?day='+future.day;
+ assert.equal((await queue(null,path)).scheduled,0);
+ assert.equal((await queue(future)).http,200);
+ assert.equal((await queue(null,path)).scheduled,1);
+ assert.equal((await queue({...future,prompt:'过期编辑'})).http,409);
+ assert.equal((await queue(null,path)).question.prompt,future.prompt);
+ assert.equal((await queue({...future,prompt:'确认更新',previous:future.prompt})).http,200);
+ assert.equal((await queue(null,path)).question.prompt,'确认更新');
 });

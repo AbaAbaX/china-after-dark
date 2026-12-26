@@ -82,7 +82,7 @@ function listCities(){
 }
 $('#allCities').onclick=()=>selectCity(null);
 $('.closeAtlas').onclick=()=>atlas.close();
-$('#travel').onclick=$('#station').onclick=()=>showAtlas();
+$('#travel').onclick=()=>showAtlas();
 $('#place').onclick=()=>showAtlas(true);
 atlas.addEventListener('click',e=>{if(e.target===atlas)atlas.close()});
 search.oninput=province.onchange=listCities;
@@ -105,12 +105,12 @@ function loadCity(city){
  const name=city?.name,empty=!rooms.length;
  blocks=Math.max(1,Math.ceil(rooms.length/9));current=-1;
  document.title=city?name+'的不眠之夜 · 中国不眠之夜':'中国不眠之夜 · 今晚，谁还醒着？';
- $('#station span').textContent=name||'全国夜景';$('#back').hidden=!city;
+ $('#back').hidden=!city;
  $('#titleLine').textContent=city?name+'的':'这么晚了，';
  $('#titleLine').style.fontSize=city&&name.length>3?Math.min(.94,4.15/(name.length+1))+'em':'';
  $('h1 em').textContent=city?'不眠之夜':'谁还醒着？';
  $('#count').textContent=city?(empty?'等待第一扇窗':rooms.length+' 扇窗亮着'):litCities.length+' 座城市 · '+rooms.length+' 扇窗';
- const lines=empty?['这里还没有亮灯，','你愿意写下第一个夜晚吗？']:
+ const lines=empty?['今晚的第一扇窗，','等你来点亮。']:
   featured[name]?.slice(3)||['点开一扇亮着的窗，',city?'读一段这座城的深夜故事。':'读一个陌生人还没睡的理由。'];
  $('#tagline').replaceChildren(lines[0],document.createElement('br'),lines[1]);
  $('#random span').textContent=empty?'点亮第一扇窗':'随机敲窗';
@@ -127,10 +127,13 @@ window.addEventListener('popstate',restore);
 window.addEventListener('hashchange',()=>{if(location.hash!==(activeCity?'#city/'+activeCity.id:'#all'))restore()});
 function minutes(time){const [h,m]=time.split(':').map(Number);return h*60+m}
 function distance(a,b){const d=Math.abs(minutes(a)-minutes(b));return Math.min(d,1440-d)}
-function parallel(){
+function findParallel(){
  const from=rooms[current];
  const options=library.filter(r=>r.cityId&&from.cityId!==r.cityId);
  const sorted=options.sort((x,y)=>Number(x.id===priorParallel)-Number(y.id===priorParallel)||distance(x.time,from.time)-distance(y.time,from.time));
- if(sorted.length)navigate(byCity.get(sorted[0].cityId),sorted[0],from);
+ return sorted[0];
 }
-$('#same').onclick=parallel;
+$('#same').onclick=()=>{
+ const target=findParallel();
+ if(target)navigate(byCity.get(target.cityId),target,rooms[current]);
+};

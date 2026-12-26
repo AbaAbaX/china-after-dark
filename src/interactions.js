@@ -1,116 +1,177 @@
-// Anonymous identifiers are kept on this device and never placed in URLs.
-const localRead=(name,fallback)=>{
+// Local keys keep their original names so existing readers retain their history.
+function localRead(name,fallback){
  try{return JSON.parse(localStorage.getItem(name))??fallback}catch{return fallback}
-};
-const localWrite=(name,value)=>{
- try{localStorage.setItem(name,JSON.stringify(value))}catch{}
-};
-const makeSecret=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),byte=>byte.toString(16).padStart(2,'0')).join('');
+}
+function localWrite(name,value){
+ try{localStorage.setItem(name,JSON.stringify(value));return true}catch{return false}
+}
+function localList(name){
+ const items=localRead(name,[]);
+ return Array.isArray(items)?items:[];
+}
+function makeSecret(){
+ const bytes=crypto.getRandomValues(new Uint8Array(32));
+ return Array.from(bytes,byte=>byte.toString(16).padStart(2,'0')).join('');
+}
 const validSecret=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const reader=localRead('night-reader-v1','');
 const readerKey=validSecret(reader)?reader:makeSecret();
 localWrite('night-reader-v1',readerKey);
-const watches=new Set(localRead('night-watches-v1',[]));
-let saved=localRead('night-receipts-v1',[]).filter(x=>validSecret(x.receipt));
-let todayQuestion,composeQuestion,receiptForDraft,authorReceipt;
+const watches=new Set(localList('night-watches-v1'));
+const readEndings=new Set(localList('night-endings-read-v1'));
+let saved=localList('night-receipts-v1').filter(row=>validSecret(row?.receipt));
+let todayQuestion,composeQuestion,draftVersion,receiptForDraft;
 const stateNames={pending:'待审核',approved:'已公开',rejected:'未通过',hidden:'已下架'};
 
-async function nightPost(path,body){
- const res=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},
-  body:JSON.stringify(body),signal:AbortSignal.timeout(16000)});
- const data=await res.json();
- if(!res.ok)throw Error(data.error||'服务暂不可用');
- return data;
+function makeButton(label,action){
+ const button=document.createElement('button');
+ button.type='button';
+ button.textContent=label;
+ button.onclick=action;
+ return button;
 }
+
 function setTopic(item){
  composeQuestion=item;
- $('#composeTopic').hidden=$('#removeTopic').hidden=!item;
- $('#composeTopic').textContent=item?'今夜的问题 · '+item.prompt:'';
+ $('#topicHeading').hidden=!item;
+ $('#composeTopic').textContent=item?.prompt||'';
+ $('#writeLabel').textContent=item?'我的回答':'这么晚了，你为什么还没睡？';
+ $('#note').placeholder=item?'从一件小事写起……':'刚刚，楼下的猫终于肯让我摸了。';
 }
 $('#removeTopic').onclick=()=>setTopic(null);
+function setExtra(type,enabled){
+ const poll=type==='Poll';
+ const fields=$(poll?'#pollFields':'#endingFields');
+ fields.hidden=!enabled;
+ $('#add'+type).hidden=enabled;
+ if(enabled){
+  fields.querySelector('input,textarea').focus();
+ }else{
+  for(const input of fields.querySelectorAll('input,textarea'))input.value='';
+ }
+ $('#composeError').textContent='';
+ const labels=[];
+ if(!$('#pollFields').hidden)labels.push('投票');
+ if(!$('#endingFields').hidden)labels.push('后续');
+ $('#extrasLabel').textContent=labels.length?'已添加'+labels.join('和'):'添加投票或后续';
+}
+for(const type of ['Poll','Ending']){
+ $('#add'+type).onclick=()=>setExtra(type,true);
+ $('#remove'+type).onclick=()=>setExtra(type,false);
+}
 function addDraftExtras(){
  const [prompt,a,b]=['#choicePrompt','#choiceA','#choiceB'].map(sel=>$(sel).value.trim());
  const ending=$('#initialEnding').value.trim().replace(/\s+/g,' ');
  $('#composeError').textContent='';
- if((prompt||a||b)&&(!prompt||!a||!b||a===b)){
-  $('#pollFields').open=true;
-  $('#composeError').textContent='请写一个问题和两个不同的选项。';
-  return false;
+ if(!$('#pollFields').hidden){
+  if(!prompt||!a||!b||a===b){
+   $('#composeExtras').open=true;
+   $('#composeError').textContent='请写一个问题和两个不同的选项，或移除投票。';
+   return false;
+  }
+  draft.poll={prompt,a,b};
  }
- if(prompt)draft.poll={prompt,a,b};
- if(ending)draft.ending=ending;
+ if(!$('#endingFields').hidden){
+  if(!ending){
+   $('#composeExtras').open=true;
+   $('#composeError').textContent='写下后来发生的事，或移除后续。';
+   return false;
+  }
+  draft.ending=ending;
+ }
  if(composeQuestion){
   draft.topicDay=composeQuestion.day;
   draft.topicPrompt=composeQuestion.prompt;
  }
- receiptForDraft ||= makeSecret();
+ // A retry of the same preview keeps its receipt. Edits create a distinct submission.
+ const version=JSON.stringify(draft);
+ if(version!==draftVersion)receiptForDraft=makeSecret();
+ draftVersion=version;
  draft.receipt=receiptForDraft;
  return true;
 }
 function clearComposeExtras(){
- for(const sel of ['#choicePrompt','#choiceA','#choiceB','#initialEnding'])$(sel).value='';
- $('#pollFields').open=$('#endingFields').open=false;
+ setExtra('Poll',false);
+ setExtra('Ending',false);
+ $('#composeExtras').open=false;
  setTopic(null);
- receiptForDraft=null;
+ draftVersion=receiptForDraft=null;
 }
 function showToday(question){
  todayQuestion=question;
  $('#today').hidden=!question;
  $('#todayPrompt').textContent=question?.prompt||'';
- const n=question?topicStories().length:0;
- $('#browseToday').textContent=n?'看 '+n+' 份回答':'看看各城的回答';
  repaintAuthorButton();
-}
-function topicStories(){
- return library.filter(story=>story.topic?.day===todayQuestion?.day && story.topic?.prompt===todayQuestion?.prompt && story.topic)
-  .sort((a,b)=>Number(b.cityId===activeCity?.id)-Number(a.cityId===activeCity?.id));
 }
 function writeToday(){
  if(!todayQuestion)return;
  setTopic(todayQuestion);
  openWrite();
 }
-function openPublicStory(story){
- navigate(byCity.get(story.cityId)||null,story);
+function openPublicStory(story,back,label){
+ const startCity=activeCity,startBlock=block,startScroll=panel.scrollTop;
+ const destination=byCity.get(story.cityId)||null;
+ if(destination===activeCity||!activeCity)read(rooms.findIndex(item=>item.id===story.id));
+ else navigate(destination,story);
+ const button=$('#returnList');
+ button.hidden=false;
+ button.textContent=label;
+ button.onclick=()=>{
+  if(startCity!==activeCity){
+   history.replaceState(null,'','#city/'+startCity.id);
+   loadCity(startCity);
+  }
+  if(block!==startBlock)showBlock(startBlock);
+  back();
+  panel.scrollTop=startScroll;
+ };
 }
-function makeButton(label,action){
- const button=document.createElement('button');
- button.type='button';button.textContent=label;button.onclick=action;
+function listRow(title,body,action){
+ const button=makeButton('',action);
+ const meta=document.createElement('small');
+ const snippet=document.createElement('span');
+ meta.textContent=title;
+ snippet.textContent=body;
+ button.append(meta,snippet);
  return button;
 }
-$('#answerToday').onclick=$('#topicCompose').onclick=writeToday;
-$('#browseToday').onclick=()=>{
- const list=topicStories(),box=$('#topicAnswers');
+function openQuestion(){
+ const list=library.filter(story=>story.topic?.day===todayQuestion.day&&story.topic?.prompt===todayQuestion.prompt);
+ if(activeCity)list.sort((a,b)=>Number(b.cityId===activeCity.id)-Number(a.cityId===activeCity.id));
+ const box=$('#topicAnswers');
  $('#topicTitle').textContent=todayQuestion.prompt;
  box.replaceChildren();
- for(const item of list)box.append(makeButton(item.city+' · '+item.time+'  '+item.text.slice(0,35),()=>openPublicStory(item)));
- if(!list.length)box.textContent='今晚还没有公开回答。';
- display('topicView','今夜，同一个问题');
-};
+ for(const item of list){
+  box.append(listRow(item.city+' · '+item.time,item.text,()=>openPublicStory(item,openQuestion,'返回回答')));
+ }
+ if(!list.length)box.textContent='还没有公开回答，等你写下第一句。';
+ display('topicView','今夜一问');
+}
+$('#topicCompose').onclick=writeToday;
+$('#today').onclick=openQuestion;
 
 let renderedStory,interactionRevision=0;
 function renderInteraction(item,preview){
- const show=preview?(item.poll||item.ending):!!item;
  renderedStory=preview?null:item;
  const marker=++interactionRevision;
  $('#picture').classList.remove('dawn');
- $('#interact').hidden=!show;
+ $('#interact').hidden=!item.poll&&!item.ending;
  $('#reactionError').textContent=$('#pollResult').textContent=$('#lampCount').textContent='';
  $('#lamp').hidden=preview;
  $('#lamp').disabled=true;
  $('#lamp').setAttribute('aria-pressed','false');
- $('#lamp').textContent='我也醒着';
+ $('#lamp span').textContent='留盏灯';
  $('#roomTopic').hidden=!item.topic&&!item.topicPrompt;
  $('#roomTopic').textContent=item.topic?.prompt||item.topicPrompt||'';
- $('#endingText').hidden=true;
+ $('#endingText').hidden=!preview||!item.ending;
  $('#endingText').textContent=item.ending||'';
- $('#later').hidden=!item.ending;
+ $('#later').hidden=!item.ending||preview;
  $('#later').setAttribute('aria-expanded','false');
  $('#later').textContent='后来呢？';
- $('#watch').hidden=preview||!!item.ending;
- $('#watch').textContent=watches.has(item.id)?'取消等待':'等一个后来';
- $('#watch').setAttribute('aria-pressed',String(watches.has(item.id)));
+ $('#watch').hidden=preview;
+ updateWatch(item.id);
  $('#roomPoll').hidden=!item.poll;
+ $('#roomPoll').open=!!item.poll&&preview;
  $('#pollChoices').replaceChildren();
  if(item.poll){
   $('#pollPrompt').textContent=item.poll.prompt;
@@ -133,8 +194,8 @@ async function react(action,value,marker=interactionRevision){
   const data=await nightPost('reactions',{id:item.id,reader:readerKey,action,value});
   if(marker!==interactionRevision)return;
   $('#lamp').setAttribute('aria-pressed',String(!!data.lit));
-  $('#lamp').textContent=data.lit?'已留灯':'我也醒着';
-  $('#lampCount').textContent=data.lamps?data.lamps+' 位读者留了灯':'';
+  $('#lamp span').textContent=data.lit?'已留灯':'留盏灯';
+  $('#lampCount').textContent=data.lamps?String(data.lamps):'';
   $('#lamp').disabled=!!data.lit;
   for(const [i,button] of choices.entries()){
    button.disabled=!!data.vote;
@@ -143,7 +204,9 @@ async function react(action,value,marker=interactionRevision){
   if(data.votes){
    const total=data.votes[0]+data.votes[1];
    const share=total?Math.round(data.votes[0]*100/total):0;
-   $('#pollResult').textContent=item.poll.a+' '+share+'% · '+item.poll.b+' '+(100-share)+'% · '+total+' 票';
+   choices[0].textContent=item.poll.a+' · '+share+'%';
+   choices[1].textContent=item.poll.b+' · '+(100-share)+'%';
+   $('#pollResult').textContent='共 '+total+' 票';
   }
  }catch(error){
   if(marker!==interactionRevision)return;
@@ -159,103 +222,147 @@ $('#later').onclick=()=>{
  $('#picture').classList.toggle('dawn',open);
  $('#later').setAttribute('aria-expanded',String(open));
  $('#later').textContent=open?'收起后来':'后来呢？';
+ if(open&&renderedStory){
+  readEndings.add(renderedStory.id);
+  localWrite('night-endings-read-v1',Array.from(readEndings));
+  repaintAuthorButton();
+  $('#endingText').scrollIntoView({block:'nearest'});
+ }
 };
+function updateWatch(id){
+ $('#watch span').textContent=watches.has(id)?'取消收藏':'收藏';
+ $('#watch').setAttribute('aria-pressed',String(watches.has(id)));
+}
 $('#watch').onclick=()=>{
  if(!renderedStory)return;
  const {id}=renderedStory;
  if(watches.has(id))watches.delete(id);
  else watches.add(id);
- localWrite('night-watches-v1',Array.from(watches));
- $('#watch').textContent=watches.has(id)?'取消等待':'等一个后来';
- $('#watch').setAttribute('aria-pressed',String(watches.has(id)));
+ const stored=localWrite('night-watches-v1',Array.from(watches));
+ $('#reactionError').textContent=stored?'':'浏览器未允许保存，收藏仅在本次打开时有效。';
+ updateWatch(id);
  repaintAuthorButton();
 };
+function unreadEnding(item){
+ return watches.has(item.id)&&item.ending&&!readEndings.has(item.id);
+}
 function repaintAuthorButton(){
- const count=library.filter(item=>watches.has(item.id)&&item.ending).length;
- $('#myStory').textContent=count?'查投稿 · '+count+' 篇有后续':'查投稿';
+ const hasUpdates=library.some(unreadEnding);
+ $('#myStory i').hidden=!hasUpdates;
+ $('#myStory').setAttribute('aria-label',hasUpdates?'我的夜晚，有新后续':'我的夜晚');
+ $('#myWatches').textContent=hasUpdates?'收藏 · 有新后续':'收藏';
 }
 function saveReceipt(item){
- saved=[{receipt:item.receipt,label:item.city+' · '+item.time},...saved.filter(row=>row.receipt!==item.receipt)].slice(0,30);
- localWrite('night-receipts-v1',saved);
+ const label=(item.city||byCity.get(item.cityId)?.name||'未标注城市')+' · '+item.time;
+ const entry={receipt:item.receipt,label};
+ saved=[entry,...saved.filter(row=>row.receipt!==item.receipt)].slice(0,30);
+ return localWrite('night-receipts-v1',saved);
 }
-function showSaved(){
+function showSaved(favorites){
+ $('#myPosts').setAttribute('aria-pressed',String(!favorites));
+ $('#myWatches').setAttribute('aria-pressed',String(favorites));
+ $('#postsSection').hidden=favorites;
+ $('#watchedStories').hidden=!favorites;
  const container=$('#savedReceipts'),waiting=$('#watchedStories');
  container.replaceChildren();
  waiting.replaceChildren();
- for(const row of saved)container.append(makeButton(row.label,()=>{
-  $('#receiptInput').value=row.receipt;lookup(row.receipt);
- }));
- for(const story of library.filter(item=>watches.has(item.id))){
-  waiting.append(makeButton((story.ending?'已有后续 · ':'等待后来 · ')+story.city+' '+story.time,()=>openPublicStory(story)));
+ for(const row of saved){
+  container.append(makeButton(row.label,()=>lookup(row.receipt)));
  }
+ if(!saved.length)container.append('这台设备还没有保存投稿。',makeButton('写下今夜',startStory));
+ for(const story of library.filter(item=>watches.has(item.id))){
+  const label=unreadEnding(story)?'新后续 · ':'';
+  waiting.append(listRow(label+story.city+' · '+story.time,story.text,
+   ()=>openPublicStory(story,()=>openAuthor('',true),'返回收藏')));
+ }
+ if(!waiting.childElementCount)waiting.append('在故事的「•••」里收藏喜欢的窗。',makeButton('回到夜景',()=>panel.close()));
 }
-function openAuthor(receipt=''){
- clearCheck();clearEndingCheck();authorReceipt=null;
- $('#receiptInput').value=receipt;
- $('#authorStatus').textContent='输入投稿时收到的凭证，查看审核状态和留灯。';
- $('#authorStory').hidden=$('#endingForm').hidden=true;
- showSaved();
- display('authorView','查投稿');
+let authorReceipt,authorRevision=0;
+const endingDrafts=new Map();
+function resetLookup(){
+ if(authorReceipt&&!$('#endingForm').hidden)endingDrafts.set(authorReceipt,$('#newEnding').value);
+ authorRevision++;
+ clearCheck();
+ authorReceipt=null;
+ $('#newEnding').value='';
+ $('#receiptInput').value=$('#backupValue').value='';
+ $('#authorStory').textContent=$('#authorStatus').textContent='';
+ $('#authorStory').hidden=$('#endingForm').hidden=$('#backup').hidden=$('#writeEnding').hidden=true;
+ $('#backup').open=$('#importReceipt').open=false;
+}
+function openAuthor(receipt='',favorites=false){
+ resetLookup();
+ $('#postDetail').hidden=true;
+ $('#shelf').hidden=false;
+ showSaved(favorites);
+ display('authorView','我的夜晚');
  if(receipt)lookup(receipt);
 }
 $('#myStory').hidden=$('#composeExtras').hidden=false;
-$('#myStory').onclick=()=>openAuthor();
-let authorRevision=0,endingWidget=null,endingToken='',endingRequest=0;
-function clearEndingCheck(){
- endingRequest++;
- if(endingWidget!==null){window.turnstile.remove(endingWidget);endingWidget=null}
- endingToken='';$('#sendEnding').disabled=true;
-}
-async function endingCheck(){
- clearEndingCheck();
- const marker=endingRequest;
- try{
-  if(!sitekey)throw Error('暂未开放补写');
-  await challenge();
-  if(marker!==endingRequest||!panel.open||$('#authorView').hidden||$('#endingForm').hidden)return;
-  endingWidget=window.turnstile.render($('#endingCheck'),{sitekey,theme:'dark',action:'submit_story',size:'flexible',
-   callback:value=>{if(marker===endingRequest){endingToken=value;$('#sendEnding').disabled=false}},
-   'expired-callback':()=>{endingToken='';$('#sendEnding').disabled=true},
-   'error-callback':()=>{endingToken='';$('#sendEnding').disabled=true;$('#authorStatus').textContent='人机验证暂不可用，请重新查询后再试。'}
-  });
- }catch(error){if(marker===endingRequest)$('#authorStatus').textContent=error.message||'验证加载失败，请重新查询。'}
-}
+$('#myStory').onclick=()=>openAuthor('',library.some(unreadEnding));
+$('#myPosts').onclick=()=>showSaved(false);
+$('#myWatches').onclick=()=>showSaved(true);
+$('#returnPosts').onclick=()=>openAuthor();
 function renderAuthor(data){
  const {story,ending,lamps}=data;
  $('#authorStory').hidden=false;
  $('#authorStory').textContent=story.text+(ending?'\n\n后来 · '+stateNames[ending.state]+'\n'+ending.text:'');
- $('#authorStatus').textContent=stateNames[story.state]+' · '+lamps+' 位读者留灯';
+ $('#authorStatus').textContent=stateNames[story.state]+' · '+lamps+' 盏灯';
  const canWrite=story.state==='approved'&&!['approved','pending'].includes(ending?.state);
- $('#endingForm').hidden=!canWrite;
- if(canWrite)endingCheck();
+ $('#writeEnding').hidden=!canWrite;
+ $('#endingForm').hidden=true;
+ $('#backup').hidden=false;
+ $('#backupCopy').textContent='复制凭证';
+ $('#backupValue').value=authorReceipt;
 }
 async function lookup(receipt){
- const marker=++authorRevision;
- authorReceipt=null;clearEndingCheck();
- $('#authorStory').hidden=$('#endingForm').hidden=true;
+ resetLookup();
+ const revision=authorRevision;
+ $('#shelf').hidden=true;
+ $('#postDetail').hidden=false;
  $('#authorStatus').textContent='正在查询…';
+ panel.scrollTop=0;
  try{
+  if(!validSecret(receipt))throw Error('请粘贴完整的回访凭证。');
   const data=await nightPost('author',{receipt});
-  if(marker!==authorRevision||!panel.open||$('#authorView').hidden)return;
-  authorReceipt=receipt;renderAuthor(data);
- }catch(error){if(marker===authorRevision)$('#authorStatus').textContent=error.message}
+  if(revision!==authorRevision||!panel.open||$('#authorView').hidden)return;
+  authorReceipt=receipt;
+  if(!saved.some(row=>row.receipt===receipt))saveReceipt({...data.story,receipt});
+  renderAuthor(data);
+ }catch(error){if(revision===authorRevision)$('#authorStatus').textContent=error.message}
 }
-$('#receiptForm').onsubmit=e=>{e.preventDefault();lookup($('#receiptInput').value.trim())};
-$('#endingForm').onsubmit=async e=>{
- e.preventDefault();
- if(!endingToken||!authorReceipt||sending)return;
- const marker=authorRevision;
- sending=true;$('#sendEnding').disabled=true;$('#dismiss').disabled=true;
+$('#receiptForm').onsubmit=event=>{
+ event.preventDefault();
+ lookup($('#receiptInput').value.trim());
+};
+$('#writeEnding').onclick=()=>{
+ $('#newEnding').value=endingDrafts.get(authorReceipt)||'';
+ $('#endingForm').hidden=false;
+ $('#writeEnding').hidden=true;
+ $('#newEnding').focus();
+ prepareCheck(true);
+};
+$('#endingForm').onsubmit=async event=>{
+ event.preventDefault();
+ if(!token||!authorReceipt||sending)return;
+ const revision=authorRevision;
+ const receipt=authorReceipt;
+ const ending=$('#newEnding').value.trim().replace(/\s+/g,' ');
+ if(!ending){$('#endingStatus').textContent='请先写下后续。';return}
+ busy(true);
+ $('#sendEnding').disabled=true;
  try{
-  const data=await nightPost('author',{receipt:authorReceipt,
-   ending:$('#newEnding').value.trim().replace(/\s+/g,' '),token:endingToken});
-  if(marker!==authorRevision)return;
-  $('#newEnding').value='';clearEndingCheck();renderAuthor(data);
+  const data=await nightPost('author',{receipt,ending,token});
+  if(revision!==authorRevision)return;
+  endingDrafts.delete(receipt);
+  $('#newEnding').value='';
+  clearCheck();
+  renderAuthor(data);
   $('#authorStatus').textContent+=' · 后续已送审';
  }catch(error){
-  if(marker===authorRevision){$('#authorStatus').textContent=error.message;endingCheck()}
- }finally{sending=false;$('#dismiss').disabled=false}
+  if(revision===authorRevision){
+   clearCheck();
+   $('#endingStatus').replaceChildren(error.message+' ',makeButton('重新验证',()=>prepareCheck(true)));
+  }
+ }finally{busy(false)}
 };
-panel.addEventListener('close',()=>{
- if(!panel.open){clearEndingCheck();authorRevision++;interactionRevision++}
-});
