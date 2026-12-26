@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>中国不眠之夜 · 故事审核</title>
+<style>
+body{background:#0e132d;color:#f9edda;font:16px/1.7 system-ui,sans-serif;max-width:760px;padding:1.5rem;margin:auto}h1{font:700 28px serif;color:#ffda93}
+article{border:1px solid #404364;background:#191e3d;border-radius:12px;padding:18px;margin:16px 0}
+button,select{background:#2d355a;color:inherit;border:none;border-radius:6px;cursor:pointer;font:inherit;padding:7px 14px;margin-right:10px}
+select{color-scheme:dark}small,#message{color:#c3c8dc}.ok{background:#ffd48d;color:#27192f}p{overflow-wrap:anywhere;font-size:18px}
+</style>
+<h1>中国不眠之夜 · 故事审核</h1>
+<select aria-label="状态" id="state"><option value="pending">待审核</option><option value="approved">已公开</option><option value="hidden">已下架</option><option value="rejected">已拒绝</option></select>
+<button id="refresh">刷新</button><span id="message" role="status"></span>
+<main></main><button hidden id="more">加载更多</button>
+<script>
+const names=new Map(/* NAMES */);
+const $=s=>document.querySelector(s);
+let after=0,revision=0;
+async function request(params,body){
+ const res=await fetch('/admin/api'+params,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'});
+ if(!res.headers.get('content-type')?.includes('application/json'))throw Error('请刷新页面并重新登录');
+ const data=await res.json();if(!res.ok)throw Error(data.error);
+ return data;
+}
+function card(story,from){
+ const box=document.createElement('article'),title=document.createElement('small'),p=document.createElement('p');
+ title.textContent=(names.get(story.cityId)||'未标注城市')+' · '+story.time+' · '+['阅读','电脑','厨房','花房','电影','唱片','洗衣','书桌','卧室'][story.scene]+'  |  '+new Date(story.created*1000).toLocaleString('zh-CN');
+ p.textContent=story.text;box.append(title,p);
+ const ops={pending:['approved','rejected'],approved:['hidden'],hidden:['approved'],rejected:[]};
+ for(const to of ops[from]){
+  const b=document.createElement('button');b.textContent={approved:'通过并公开',rejected:'拒绝',hidden:'下架'}[to];
+  if(to==='approved')b.className='ok';
+  b.onclick=async()=>{
+    for(const button of box.querySelectorAll('button'))button.disabled=true;
+    try{await request('',{id:story.id,from,to});box.remove();$('#message').textContent='已处理'}
+    catch(e){$('#message').textContent=e.message;for(const button of box.querySelectorAll('button'))button.disabled=false}
+  };
+  box.append(b);
+ }
+ $('main').append(box);
+}
+async function load(reset=true){
+ const marker=++revision,state=$('#state').value;
+ if(reset){after=0;$('main').replaceChildren()}
+ $('#more').hidden=true;$('#message').textContent='读取中…';
+ try{
+  const data=await request('?state='+state+'&after='+after);
+  if(marker!==revision)return;
+  data.rows.forEach(row=>card(row,state));after=data.after;
+  $('#more').hidden=!after;$('#message').textContent=data.rows.length?'':'暂无故事';
+ }catch(e){if(marker===revision)$('#message').textContent=e.message}
+}
+$('#state').onchange=$('#refresh').onclick=()=>load();$('#more').onclick=()=>load(false);load();
+</script>
+</html>

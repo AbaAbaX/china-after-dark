@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a112d">
+<title>中国不眠之夜 · 今晚，谁还醒着？</title>
+<meta name="description" content="走进中国各地的像素夜景，敲一扇亮着的窗，读一段匿名分享的深夜故事。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect width='20' height='20' fill='%23161937'/%3E%3Cpath fill='%23ffd594' d='M3 3h6v7H3zm8 0h6v7h-6zM3 12h6v5H3zm8 0h6v5h-6z'/%3E%3C/svg%3E">
+<style>/* CSS */</style>
+</head>
+<body>
+<svg width="0" height="0" class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+ <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+ <symbol id="cloud" viewBox="0 0 24 24"><path d="M5 14a4 4 0 0 1 0-8 6 6 0 0 1 11.4 1H18a3.5 3.5 0 1 1 0 7M8 12l-2 5m7-3-2 6m6-3-1 3"/></symbol>
+ <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+ <symbol id="pen" viewBox="0 0 24 24"><path d="M3 21l1.2-5L17 3.2q1-1 2 0l2 2q1 1 0 2L8 20zM15 5l4 4"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></symbol>
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+ <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+</svg>
+<main id="world">
+ <canvas id="sky" aria-hidden="true"></canvas>
+ <canvas id="twinkle" aria-hidden="true"></canvas>
+ <div class="building" id="building">
+   <canvas id="block" width="288" height="480" aria-hidden="true"></canvas>
+   <div class="neon" aria-hidden="true">不眠之夜</div>
+   <div id="windows" role="group" aria-label="选择一扇窗"></div>
+   <button id="vacant" hidden aria-label="点亮第一扇窗"><span>＋</span>等你点亮</button>
+   <div id="paging" hidden><button id="prevBlock" aria-label="上一栋">‹</button><span></span><button id="nextBlock" aria-label="下一栋">›</button></div>
+ </div>
+ <canvas id="rain" aria-hidden="true" hidden></canvas>
+ <div class="shade"></div>
+ <header>
+   <div class="identity"><button id="home" class="brand" aria-label="中国不眠之夜，返回全国夜景"><svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><path d="M3 29V7h4V3h18v4h4v22h3v2H0v-2zm3 0h20V9H6z" fill-rule="evenodd"/><path d="M9 12h5v5H9zm9 0h5v5h-5zM9 20h5v5H9zm9 0h5v9h-5zM19 0h4v4h-4z"/></svg><span>中国不眠之夜</span></button>
+    <button id="station" aria-haspopup="dialog"><svg><use href="#pin"/></svg><span>全国夜景</span><svg viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg></button>
+   </div>
+   <nav aria-label="网站导航">
+    <button id="weather" aria-pressed="false" aria-label="切换夜雨"><svg><use href="#cloud"/></svg><span>下点雨</span></button>
+    <button id="about" aria-label="关于本站"><svg><use href="#book"/></svg><span>关于本站</span></button>
+    <button id="write" class="outline"><svg><use href="#pen"/></svg>写下今夜</button>
+   </nav>
+ </header>
+ <div class="intro">
+   <div class="status"><button id="back" hidden>‹ 全国</button><i></i><span id="count" aria-live="polite"></span></div>
+   <h1><span id="titleLine">这么晚了，</span><br><em>谁还醒着？</em></h1>
+   <p id="tagline"></p>
+   <div class="explore">
+   <button class="gold" id="random"><svg viewBox="0 0 22 22" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" stroke="none" d="M4 1h14v2h2v2h1v12h-1v2h-2v2H4v-2H2v-2H1V5h1V3h2zm1 4v3h3V5zm9 0v3h3V5zm-4.5 4.5v3h3v-3zM5 14v3h3v-3zm9 0v3h3v-3z"/></svg><span>随机敲窗</span></button>
+    <button id="travel">城市漫游<svg><use href="#arrow"/></svg></button>
+   </div>
+ </div>
+ <span id="sample">样稿 · 故事均为虚构</span>
+ <div id="progress" aria-live="polite"><div aria-hidden="true"></div><span></span></div>
+</main>
+<dialog id="atlas" aria-labelledby="atlasTitle">
+ <div class="inside atlasBox">
+  <button class="closeAtlas" aria-label="关闭城市选择"><svg><use href="#close"/></svg></button>
+  <div class="atlasTop">
+    <h3 id="atlasTitle">今晚，去哪座城？</h3>
+    <div class="atlasSearch">
+     <label><svg><use href="#search"/></svg><input type="search" id="findCity" autocomplete="off" placeholder="城市 / 拼音 / 首字母" aria-label="搜索城市、拼音或首字母"></label>
+     <select id="province" aria-label="按省级地区筛选"><option value="">全部地区</option></select>
+    </div>
+    <div class="atlasInfo"><span id="cityCount" aria-live="polite"></span><button id="allCities">返回全国夜景 ↗</button></div>
+  </div>
+  <div id="atlasBody">
+    <div id="destinations"></div>
+    <div id="results"></div>
+  </div>
+ </div>
+</dialog>
+<dialog id="panel" aria-labelledby="heading">
+ <div class="inside">
+  <button id="dismiss" aria-label="关闭" autofocus><svg><use href="#close"/></svg></button>
+  <h2 id="heading" class="sr">房间</h2>
+  <article id="reader" hidden>
+    <div id="picture"><canvas width="60" height="44" aria-hidden="true"></canvas><span id="door"></span></div>
+    <div class="pad">
+     <div class="address"><button id="city" type="button"></button><time></time><button id="same" hidden>平行夜晚 ↗</button></div>
+     <p id="story"></p><p id="otherTime" hidden></p>
+     <div class="actions">
+       <button id="postcard"><svg><use href="#down"/></svg>保存明信片</button>
+       <button id="next" class="gold small">下一扇窗<svg><use href="#arrow"/></svg></button>
+       <button id="edit" hidden>继续编辑</button>
+     </div>
+     <div id="contribute" hidden><button id="json">保存投稿草稿</button><span>样稿只会在你的设备上保存文件，不会公开发布。</span></div>
+    </div>
+  </article>
+  <form class="pad" id="compose" hidden>
+    <h3>写下今夜</h3>
+    <div class="fields">
+     <div class="cityField"><span>故事发生在哪座城市？</span><button type="button" id="place" aria-haspopup="dialog">不显示城市</button></div>
+     <label>时间<input required id="time" type="time"></label>
+    </div>
+    <label>这么晚了，你为什么还没睡？<textarea required id="note" rows="3" maxlength="200" placeholder="刚刚，楼下的猫终于肯让我摸了。"></textarea></label>
+    <div class="choose">挑一间房</div>
+    <div id="scenes" role="group" aria-label="挑一间房"></div>
+    <p class="hint">仅在本机生成明信片，不会自动公开。</p>
+    <button class="gold small" type="submit">预览我的窗户<svg><use href="#arrow"/></svg></button>
+  </form>
+  <section class="pad" id="guide" hidden>
+    <h3>关于中国不眠之夜</h3>
+    <p>有时，知道对面还有一扇窗亮着，就觉得这个夜没那么长了。</p>
+    <p>点击「城市漫游」选择一座城，或在故事里点城市名。敲窗只会遇见这里的故事。想去别的地方，就点「平行夜晚」，遇见另一座城里曾在相近时刻醒着的人。</p>
+    <p>城市由你选择，网站不会请求定位。也可以选择「不显示城市」。请别写下真实住址或联系方式。</p>
+    <p class="hint">本地样稿的故事均为虚构。探访记录只保存在这台设备上。</p>
+    <div class="actions"><button id="begin" class="gold small">去敲窗<svg><use href="#arrow"/></svg></button><a id="repo" hidden target="_blank" rel="noopener">GitHub ↗</a></div>
+  </section>
+ </div>
+</dialog>
+<script id="data" type="application/json">/* ROOMS */</script>
+<script>
+'use strict';
+/* ART */
+/* LANDMARKS */
+/* CITY */
+/* ATLAS */
+/* APP */
+/* LIVE */
+</script>
+</body>
+</html>

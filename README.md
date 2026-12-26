@@ -1,0 +1,71 @@
+# 中国不眠之夜 · China After Dark
+
+今晚，去哪座城？从全国夜景出发，点进一座城市，敲一扇亮着的窗。
+
+一个使用原生 Canvas 绘制的像素夜景故事网站。访客可以匿名投稿，在同一分钟遇见另一座城，或把喜欢的夜晚存成明信片。每一扇公开的窗都经过人工审核。
+
+![上海的不眠之夜](preview.png)
+
+## 玩法与范围
+
+- 点左上角的城市或「城市漫游」，按中文、全拼、首字母搜索，也可按地区浏览。城市地址可以直接收藏，例如 `#city/310100` 进入上海。
+- 在全国夜景中打开一扇窗，点故事里的城市名即可进入当地。选定城市后，所有楼栋、随机敲窗、下一扇窗和进度都限定在本城。通过故事 ID 记录阅读进度，从全国和本城打开同一篇只计一次。
+- 「平行夜晚」会有意切换城市，按一天内的时刻寻找其他城市的故事，考虑跨零点的时差，优先避免来回跳转。这里比较的是作者填写的时间，不表示双方同时在线。
+- 没有公开故事的城市会邀请访客点亮第一扇窗。写作时可更换城市或不标注城市。页面不请求设备定位。保存明信片和下载草稿只在本机完成。
+- 上海、重庆、杭州、北京、成都、广州有独立的像素地标与配色，其他地点使用共用的夜景画风。地点目录是阅读索引，含地级市、县级市、州、地区等，不是最新行政区划的权威清单。
+
+## 两种构建
+
+| 用途 | 命令 | 输出 |
+| --- | --- | --- |
+| 离线体验 | `node build.mjs` | `demo/index.html`，可直接双击，50 则虚构故事分布在 18 座城 |
+| Cloudflare Pages | `node build.mjs --live` | `dist/`，真实投稿通过根目录的 Pages Functions 接入 D1 |
+
+离线样稿不联网，也不能把草稿发到正式站。正式版没有预置故事，首次部署看到空楼是正常的。请勿把用户投稿或任何密钥提交到 GitHub。
+
+## 在 Cloudflare 上配置正式站
+
+1. 将仓库根目录连接到 [Cloudflare Pages 的 Git 集成](https://developers.cloudflare.com/pages/get-started/git-integration/)。保留 `functions/`、`server/`、`src/`、`rooms/`、`cities.json` 和构建文件。使用 Node.js 24，保持安装依赖开启。构建命令填 `node build.mjs --live`，输出目录填 `dist`。单独上传静态目录不会提供投稿接口。参阅 [Pages Functions 路由](https://developers.cloudflare.com/pages/functions/routing/)。
+2. 在 Cloudflare 中创建 D1 数据库，在数据库控制台执行 `schema.sql`。在 Pages 项目的设置中为生产环境添加名称为 `DB` 的 [D1 绑定](https://developers.cloudflare.com/pages/functions/bindings/)。预览部署应使用单独的库和凭证，或不绑定资源。
+3. 配置正式域名，创建 [Turnstile 组件](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/)，把正式主机名加入允许列表。在下表对应的运行时变量中填写公开站点密钥和私密的服务端密钥。[服务端验证](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)还会检查主机名和动作。
+4. 在 [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/) 创建一个自托管应用，保护同一正式域名下的 `/admin` 和所有下级路径（包括 `/admin/` 与 `/admin/api`）。确保使用同一个应用的 AUD。仅允许指定的审核员邮箱登录。管理接口会独立[验证 Access 身份令牌](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/)。
+5. 在 Pages 设置中填写以下变量并重新部署。
+
+| 运行时变量 | 填写内容 |
+| --- | --- |
+| SITE_ORIGIN | 站点源地址，例如 `https://night.example.com`，结尾不带斜线 |
+| TURNSTILE_SITEKEY | 站点公钥 |
+| TURNSTILE_SECRET | 服务端密钥，按 Secret 保存 |
+| TEAM_DOMAIN | Access 团队域名，例如 `https://example.cloudflareaccess.com`，结尾不带斜线 |
+| POLICY_AUD | 上述 Access 管理应用的 Audience 标签 |
+| REPO_URL | 可选的构建变量，默认指向本仓库。分叉项目可改成自己的 GitHub 链接或设为空字符串隐藏入口 |
+
+## 上线验收
+
+- 新开无痕窗口确认 `/admin/` 需要管理员身份。进入一座城市，选择「写下今夜」，预览后完成验证，再点「匿名投稿」。
+- 另一浏览器刷新首页和城市页。待审稿不能出现在两个页面及其计数里。审核员进入 `/admin/` 通过该故事后，刷新两个页面应各看到一次。下架后再次刷新，确认故事不再显示。
+- 选择「不显示城市」投稿，审核通过后只应在全国页看到，不能从平行夜晚或城市入口定位到它。
+- 试用前确定审核与数据保留规则。当前下架和拒绝只变更状态，内容仍留在 D1。作者没有自助删除入口。应用表不保存 IP、邮箱或设备指纹，使用第三方验证和网络服务仍涉及网络请求。请告知访客勿在正文中留下可识别信息。
+- 正式版首次打开或刷新时按每批 200 条拉取所有公开故事，再在本地切换城市。亮灯数表示公开故事总量。阅读量上升后，可将城市查询和匹配迁移到服务端。长时间打开的页面需刷新才能反映最新的审核结果。
+
+## 开发与测试
+
+在 Node.js 24 环境执行以下命令。
+
+```sh
+pnpm install --frozen-lockfile
+node --test tests/*.test.mjs
+node build.mjs
+node build.mjs --live
+```
+
+测试通过内存 SQLite 运行建表脚本和 SQL，使用模拟的 Turnstile 响应与测试身份令牌检查审批、权限、城市字段、下架与分页。没有连接真实的 Cloudflare 账号。
+
+- `src/atlas.js` 管理路由、选城、搜索与跨城匹配。
+- `src/art.js`、`src/city.js`、`src/landmarks.js` 绘制房间、楼房和地标。
+- `src/app.js` 和 `src/live.js` 管理交互、明信片与投稿。
+- `functions/api/stories.js` 仅返回已通过的故事。投稿默认进入待审核队列。用户提交的城市名和审核状态不会直接写入数据库，城市 ID 要经过目录校验。
+- `src/admin.html`、`functions/admin/api.js` 提供审核、拒绝、下架、恢复。
+- `rooms/` 仅存放离线示例。
+
+代码和示例采用 [MIT 许可证](LICENSE)。城市索引基于 [Vant Area Data](https://github.com/youzan/vant/tree/main/packages/vant-area-data) 的 `@vant/area-data` 2.2.0，做了地点筛选、简称整理与拼音索引。保留[上游许可](LICENSE-vant)。新增的访客故事不随源代码分发。
