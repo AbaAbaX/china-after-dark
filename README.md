@@ -25,19 +25,22 @@
 
 ## 在 Cloudflare 上配置正式站
 
-1. 将仓库根目录连接到 [Cloudflare Pages 的 Git 集成](https://developers.cloudflare.com/pages/get-started/git-integration/)。保留 `functions/`、`server/`、`src/`、`rooms/`、`cities.json` 和构建文件。使用 Node.js 24，保持安装依赖开启。构建命令填 `node build.mjs --live`，输出目录填 `dist`。单独上传静态目录不会提供投稿接口。参阅 [Pages Functions 路由](https://developers.cloudflare.com/pages/functions/routing/)。
+1. 将仓库根目录连接到 [Cloudflare Pages 的 Git 集成](https://developers.cloudflare.com/pages/get-started/git-integration/)。保留 `functions/`、`server/`、`src/`、`rooms/`、`cities.js` 和构建文件。使用 Node.js 24，保持安装依赖开启。构建命令填 `node build.mjs --live`，输出目录填 `dist`。单独上传静态目录不会提供投稿接口。参阅 [Pages Functions 路由](https://developers.cloudflare.com/pages/functions/routing/)。
 2. 在 Cloudflare 中创建 D1 数据库，在数据库控制台执行 `schema.sql`。在 Pages 项目的设置中为生产环境添加名称为 `DB` 的 [D1 绑定](https://developers.cloudflare.com/pages/functions/bindings/)。预览部署应使用单独的库和凭证，或不绑定资源。
 3. 配置正式域名，创建 [Turnstile 组件](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/)，把正式主机名加入允许列表。在下表对应的运行时变量中填写公开站点密钥和私密的服务端密钥。[服务端验证](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)还会检查主机名和动作。
-4. 在 [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/) 创建一个自托管应用，保护同一正式域名下的 `/admin` 和所有下级路径（包括 `/admin/` 与 `/admin/api`）。确保使用同一个应用的 AUD。仅允许指定的审核员邮箱登录。管理接口会独立[验证 Access 身份令牌](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/)。
-5. 在 Pages 设置中填写以下变量并重新部署。
+4. 选择下面的一种管理方式。未配置时，管理接口拒绝所有访问。
+   - 单人审核可在本地运行 `node admin-key.mjs ../admin.key.txt`。这个命令把随机密钥写到仓库外的文件，终端只输出 SHA-256 摘要。将摘要设为 `ADMIN_TOKEN_SHA256`，登录时在正式域名的 `/admin/` 输入文件里的原始密钥。请妥善保管文件，任何持有者都有审核权。退出或刷新后需重新登录。要更换密钥，生成新文件，替换线上摘要并重新部署。
+   - 多人审核可在 [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/) 创建一个自托管应用，保护同一正式域名下的 `/admin` 和所有下级路径（包括 `/admin/` 与 `/admin/api`）。确保使用同一个应用的 AUD。仅允许指定的审核员邮箱登录。管理接口会独立[验证 Access 身份令牌](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/)。
+5. 在 Pages 的生产环境中设置以下变量并重新部署。设置任何一个 Access 变量均会关闭密钥登录。
 
 | 运行时变量 | 填写内容 |
 | --- | --- |
 | SITE_ORIGIN | 站点源地址，例如 `https://night.example.com`，结尾不带斜线 |
 | TURNSTILE_SITEKEY | 站点公钥 |
 | TURNSTILE_SECRET | 服务端密钥，按 Secret 保存 |
-| TEAM_DOMAIN | Access 团队域名，例如 `https://example.cloudflareaccess.com`，结尾不带斜线 |
-| POLICY_AUD | 上述 Access 管理应用的 Audience 标签 |
+| ADMIN_TOKEN_SHA256 | 仅单人密钥模式使用，保存 64 位十六进制摘要，类型为 Secret |
+| TEAM_DOMAIN | 仅 Access 模式使用，填写 Access 团队域名，例如 `https://example.cloudflareaccess.com`，结尾不带斜线 |
+| POLICY_AUD | 仅 Access 模式使用，填写上述 Access 管理应用的 Audience 标签 |
 | REPO_URL | 可选的构建变量，默认指向本仓库。分叉项目可改成自己的 GitHub 链接或设为空字符串隐藏入口 |
 
 ## 上线验收
@@ -59,7 +62,7 @@ node build.mjs
 node build.mjs --live
 ```
 
-测试通过内存 SQLite 运行建表脚本和 SQL，使用模拟的 Turnstile 响应与测试身份令牌检查审批、权限、城市字段、下架与分页。没有连接真实的 Cloudflare 账号。
+测试通过内存 SQLite 运行建表脚本和 SQL，使用模拟的 Turnstile 响应、随机密钥校验和测试身份令牌检查审批、权限、城市字段、下架与分页。没有连接真实的 Cloudflare 账号。
 
 - `src/atlas.js` 管理路由、选城、搜索与跨城匹配。
 - `src/art.js`、`src/city.js`、`src/landmarks.js` 绘制房间、楼房和地标。

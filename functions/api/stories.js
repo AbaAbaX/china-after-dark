@@ -1,4 +1,4 @@
-import cities from '../../cities.json' with {type:'json'};
+import cities from '../../cities.js';
 import {route,send,fail} from '../../server/common.js';
 const ids = new Set(cities.map(c=>c[0]));
 

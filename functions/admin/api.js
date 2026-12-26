@@ -1,5 +1,6 @@
 import {createRemoteJWKSet,jwtVerify} from 'jose';
 import {route,send,fail} from '../../server/common.js';
+import {checkKey} from '../../server/key.js';
 
 const keys = new Map();
 async function authorized(request,env) {
@@ -15,7 +16,13 @@ async function authorized(request,env) {
   } catch {return false}
 }
 export const onRequest = route(async ({request,env,data,url})=>{
-  if (!await authorized(request,env)) return fail(403,'需要管理员登录');
+  // Configuring either Access field disables the key login path entirely.
+  if(env.TEAM_DOMAIN || env.POLICY_AUD){
+    if (!await authorized(request,env)) return fail(403,'需要管理员登录');
+  }else{
+    if(!env.ADMIN_TOKEN_SHA256)return fail(403,'未配置审核员');
+    if(!await checkKey(request,env.ADMIN_TOKEN_SHA256))return fail(401,'请使用管理密钥登录');
+  }
   if (request.method==='GET'){
     const state = url.searchParams.get('state') || 'pending';
     const after = Number(url.searchParams.get('after')||0);

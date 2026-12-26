@@ -3,21 +3,41 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>中国不眠之夜 · 故事审核</title>
 <style>
-body{background:#0e132d;color:#f9edda;font:16px/1.7 system-ui,sans-serif;max-width:760px;padding:1.5rem;margin:auto}h1{font:700 28px serif;color:#ffda93}
+body{background:#0e132d;color:#f9edda;font:16px/1.7 system-ui,sans-serif;max-width:760px;padding:1.5rem;margin:auto}h1{font:700 clamp(21px,5vw,28px) serif;color:#ffda93}
+form{padding:24px;border:1px solid #404364;border-radius:12px;background:#191e3d;margin:24px 0}
+input{display:block;width:100%;box-sizing:border-box;border:1px solid #646b94;padding:10px;border-radius:6px;background:#0e132d;color:inherit;margin:10px 0 16px;font:inherit}
+button:disabled{opacity:.6}button{margin-bottom:6px}#logout{margin-left:4px}#message{display:block;margin:12px 0}
 article{border:1px solid #404364;background:#191e3d;border-radius:12px;padding:18px;margin:16px 0}
 button,select{background:#2d355a;color:inherit;border:none;border-radius:6px;cursor:pointer;font:inherit;padding:7px 14px;margin-right:10px}
 select{color-scheme:dark}small,#message{color:#c3c8dc}.ok{background:#ffd48d;color:#27192f}p{overflow-wrap:anywhere;font-size:18px}
 </style>
 <h1>中国不眠之夜 · 故事审核</h1>
+<form hidden id="login" autocomplete="off">
+<label for="key">管理密钥</label>
+<input type="password" id="key" placeholder="粘贴你的管理密钥" autocomplete="off" spellcheck="false" required>
+<button type="submit" class="ok">进入审核台</button><small>刷新页面后需重新登录</small>
+</form>
+<section id="tools" hidden>
 <select aria-label="状态" id="state"><option value="pending">待审核</option><option value="approved">已公开</option><option value="hidden">已下架</option><option value="rejected">已拒绝</option></select>
-<button id="refresh">刷新</button><span id="message" role="status"></span>
+<button id="refresh">刷新</button><button id="logout" hidden>退出</button>
+</section>
+<span id="message" role="status"></span>
 <main></main><button hidden id="more">加载更多</button>
 <script>
 const names=new Map(/* NAMES */);
 const $=s=>document.querySelector(s);
-let after=0,revision=0;
+let after=0,revision=0,adminKey='';
+function lock(message=''){
+ revision++;adminKey='';$('#key').value='';$('#state').value='pending';
+ $('main').replaceChildren();$('#tools').hidden=$('#more').hidden=true;
+ $('#login').hidden=false;$('#message').textContent=message;$('#key').focus();
+}
 async function request(params,body){
- const res=await fetch('/admin/api'+params,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'});
+ const headers=adminKey?{Authorization:'Bearer '+adminKey}:{};
+ const options={headers,cache:'no-store',mode:'same-origin',redirect:'error'};
+ if(body){headers['Content-Type']='application/json';options.method='POST';options.body=JSON.stringify(body)}
+ const res=await fetch('/admin/api'+params,options);
+ if(res.status===401){const message=adminKey?'密钥无效，请重试。':'';lock(message);throw Error(message)}
  if(!res.headers.get('content-type')?.includes('application/json'))throw Error('请刷新页面并重新登录');
  const data=await res.json();if(!res.ok)throw Error(data.error);
  return data;
@@ -46,10 +66,18 @@ async function load(reset=true){
  try{
   const data=await request('?state='+state+'&after='+after);
   if(marker!==revision)return;
+  $('#tools').hidden=false;$('#login').hidden=true;$('#logout').hidden=!adminKey;
   data.rows.forEach(row=>card(row,state));after=data.after;
   $('#more').hidden=!after;$('#message').textContent=data.rows.length?'':'暂无故事';
  }catch(e){if(marker===revision)$('#message').textContent=e.message}
 }
+$('#login').onsubmit=async e=>{
+ e.preventDefault();adminKey=$('#key').value.trim();$('#key').value='';
+ const button=$('#login button');button.disabled=true;
+ try{await load()}finally{button.disabled=false}
+};
+$('#logout').onclick=()=>lock('已退出');
+window.addEventListener('pagehide',()=>{if(adminKey)lock()});
 $('#state').onchange=$('#refresh').onclick=()=>load();$('#more').onclick=()=>load(false);load();
 </script>
 </html>

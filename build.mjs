@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
 const read = path => readFileSync(path,'utf8');
-const cities = JSON.parse(read('cities.json'));
+import cities from './cities.js';
 const cityIds = new Map(cities.map(([id,name])=>[name,id]));
 const files = readdirSync('rooms',{withFileTypes:true})
   .filter(f=>f.name.endsWith('.json') && f.isFile()).map(f=>f.name).sort();
@@ -41,6 +41,7 @@ if(live){
     .replace(/<div id="contribute".*?<\/div>/,'<div id="contribute" hidden><p id="notice" role="status"></p><div id="check"></div><button type="button" id="submitOnline" class="gold small" disabled>匿名投稿</button></div>')
     .replace('/* LIVE */',()=>read('src/live.js'));
   mkdirSync('dist/admin',{recursive:true});
+  writeFileSync('dist/_headers',read('src/_headers'));
   writeFileSync('dist/admin/index.html',read('src/admin.html').replace('/* NAMES */',()=>JSON.stringify(cities.map(([id,name])=>[id,name]))));
 }
 writeFileSync(outDir+'/index.html',html);
