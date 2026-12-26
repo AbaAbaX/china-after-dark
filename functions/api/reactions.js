@@ -1,7 +1,9 @@
+import {observe} from '../../server/audience.js';
 import {route,send,fail} from '../../server/common.js';
 import {digest,isStory,isReceipt} from '../../server/night.js';
 
-export const onRequest=route(async ({request,env,data})=>{
+export const onRequest=route(async ctx=>{
+  const {request,env,data}=ctx;
   if(request.method!=='POST')return fail(405,'请求方式不支持');
   const {id,reader,action,value}=data;
   if(!isStory(id)||!isReceipt(reader)||!['read','lamp','vote'].includes(action)||
@@ -28,5 +30,6 @@ export const onRequest=route(async ({request,env,data})=>{
     `).bind(id).all();
     stats.votes=[1,2].map(option=>results.find(row=>row.value===option)?.total||0);
   }
+  if(action==='read')await observe(ctx,{story:id});
   return send(stats);
 });

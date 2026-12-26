@@ -1,9 +1,11 @@
+import {observe} from '../../server/audience.js';
 import cities from '../../cities.js';
 import {route,send,fail} from '../../server/common.js';
 import {chinaDay,clean,isReceipt,receiptHash,question,checkSubmission} from '../../server/night.js';
 const ids=new Set(cities.map(c=>c[0]));
 
-export const onRequest=route(async ({request,env,url,data})=>{
+export const onRequest=route(async ctx=>{
+  const {request,env,url,data}=ctx;
   const db=env.DB;
   if (request.method==='GET') {
     const cursor=Number(url.searchParams.get('after')||0);
@@ -63,5 +65,6 @@ export const onRequest=route(async ({request,env,url,data})=>{
     .bind(crypto.randomUUID(),ending.trim(),id));
   const [created]=await db.batch(statements);
   if(!created.meta.changes)return changedQuestion();
+  await observe(ctx,{stage:3});
   return send({status:'pending',id},201);
 });

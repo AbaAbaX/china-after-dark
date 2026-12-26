@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>中国不眠之夜 · 故事审核</title>
+<title>中国不眠之夜 · 审核后台</title>
 <style>
 :root{color-scheme:dark;--gold:#ffda94;--line:#353953;--muted:#b4bbd5}
 *{box-sizing:border-box}
@@ -47,23 +47,27 @@ footer{padding-top:15px;border-top:1px solid var(--line)}
  select,button{padding:8px 10px;font-size:14px}.filters{gap:6px}
  .byline{gap:4px}h1{font-size:22px}#kind{max-width:39vw}
 }
+/* REPORT CSS */
 </style>
 <div class="wrap">
 <header>
- <h1><small><a href="/">中国不眠之夜</a></small>故事审核</h1>
+ <h1><a href="/"><svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><path d="M3 29V7h4V3h18v4h4v22h3v2H0v-2zm3 0h20V9H6z" fill-rule="evenodd"/><path d="M9 12h5v5H9zm9 0h5v5h-5zM9 20h5v5H9zm9 0h5v9h-5zM19 0h4v4h-4z"/></svg>中国不眠之夜</a><span>审核后台</span></h1>
  <button id="logout" hidden>退出</button>
 </header>
 <form hidden id="login" autocomplete="off">
+ <h2>进入审核后台</h2>
  <label for="key">管理密钥</label>
  <input type="password" id="key" placeholder="粘贴你的管理密钥" autocomplete="off" spellcheck="false" required>
  <footer><button type="submit" class="ok">进入审核台</button><small>刷新页面后需重新登录</small></footer>
 </form>
 <section id="tools" hidden>
- <nav aria-label="审核队列">
+ <nav aria-label="后台导航">
+  <button data-section="stats" aria-pressed="false">数据大盘</button>
   <button data-section="stories" aria-pressed="true">故事<span id="storyTotal"></span></button>
   <button data-section="endings" aria-pressed="false">后续<span id="endingTotal"></span></button>
   <button data-section="daily" aria-pressed="false">每日问题</button>
  </nav>
+ <!-- REPORT MARKUP -->
  <div class="filters">
   <select aria-label="状态" id="state">
    <option value="pending">待审核</option><option value="approved">已通过</option>
@@ -98,7 +102,9 @@ let after=0,revision=0,adminKey='',section='stories',previous='',today='';
 function showSection(name){
  section=name;
  for(const button of sections)button.setAttribute('aria-pressed',String(button.dataset.section===name));
- $('.filters').hidden=name==='daily';
+ $('.filters').hidden=!['stories','endings'].includes(name);
+ $('#report').hidden=name!=='stats';
+ if(name!=='stats')clearReport();
  $('#dailySettings').hidden=name!=='daily';
  $('#kind').hidden=name!=='stories';
  $('#kind').value='stories';
@@ -107,26 +113,46 @@ function showSection(name){
  $('main').replaceChildren();
  $('#more').hidden=true;
 }
+function unlock(counts,date){
+ $('#tools').hidden=false;
+ $('#login').hidden=true;
+ $('#logout').hidden=!adminKey;
+ for(const [id,n] of [['#storyTotal',counts.stories],['#endingTotal',counts.endings]]){
+  const el=$(id);
+  el.textContent=n>99?'99+':String(n);
+  el.classList.toggle('zero',!n);
+  el.setAttribute('aria-label',n+' 待审');
+  el.title=n+' 待审';
+ }
+ today=date;
+ $('#questionDay').min=today;
+}
 function lock(message=''){
  revision++;
  adminKey='';
  $('#key').value='';
  showSection('stories');
  $('#tools').hidden=$('#logout').hidden=true;
- $('#storyTotal').textContent=$('#endingTotal').textContent=$('#questionStatus').textContent='';
+ for(const id of ['#storyTotal','#endingTotal']){
+  $(id).textContent=$(id).title='';
+  $(id).removeAttribute('aria-label');
+ }
+ $('#questionStatus').textContent=$('#dateHelp').textContent='';
+ previous='';today='';
  $('#questionForm').reset();
  $('#login').hidden=false;
  $('#message').textContent=message;
  $('#key').focus();
 }
 async function request(params,body){
+ const auth=adminKey;
  const headers=adminKey?{Authorization:'Bearer '+adminKey}:{};
- const options={headers,cache:'no-store',mode:'same-origin',redirect:'error'};
+ const options={headers,signal:AbortSignal.timeout(16000),cache:'no-store',mode:'same-origin',redirect:'error'};
  if(body){headers['Content-Type']='application/json';options.method='POST';options.body=JSON.stringify(body)}
  const response=await fetch('/admin/api'+params,options);
  if(response.status===401){
   const message=adminKey?'密钥无效，请重试。':'';
-  lock(message);
+  if(adminKey===auth)lock(message);
   throw Error(message);
  }
  if(!response.headers.get('content-type')?.includes('application/json'))throw Error('请刷新页面并重新登录');
@@ -194,13 +220,7 @@ async function load(reset=true,notice=''){
  try{
   const data=await request('?state='+state+'&kind='+kind+'&after='+after);
   if(marker!==revision)return;
-  $('#tools').hidden=false;
-  $('#login').hidden=true;
-  $('#logout').hidden=!adminKey;
-  $('#storyTotal').textContent=data.counts.stories+' 待审';
-  $('#endingTotal').textContent=data.counts.endings+' 待审';
-  today=data.question.day;
-  $('#questionDay').min=today;
+  unlock(data.counts,data.question.day);
   data.rows.forEach(row=>card(row,state,section));
   after=data.after;
   $('#more').hidden=!after;
@@ -229,11 +249,28 @@ async function loadQuestion(){
   $('#dateHelp').textContent=data.locked?'已收到回答，原题已锁定。':data.scheduled?'已排期。收到第一份回答前可修改。':'当前使用轮换题库。可填写自己的题目。';
  }catch(error){if(marker===revision)$('#dateHelp').textContent=error.message}
 }
+/* REPORT JS */
+function openSection(name){
+ showSection(name);
+ if(section==='stats')return loadReport();
+ if(section==='daily'){$('#questionDay').value=today;return loadQuestion()}
+ return load();
+}
+async function startAdmin(){
+ const tab=location.hash.slice(1);
+ if(tab==='daily'){
+  // Resolve the Beijing day from the server before opening the date form.
+  await openSection('stats');
+  if(report&&section==='stats')return openSection('daily');
+  return;
+ }
+ return openSection(['stories','endings'].includes(tab)?tab:'stats');
+}
 for(const button of sections){
  button.onclick=()=>{
-  showSection(button.dataset.section);
-  if(section==='daily'){$('#questionDay').value=today;loadQuestion()}
-  else load();
+  const name=button.dataset.section;
+  history.replaceState(null,'','#'+name);
+  openSection(name);
  };
 }
 $('#login').onsubmit=async event=>{
@@ -242,7 +279,7 @@ $('#login').onsubmit=async event=>{
  $('#key').value='';
  const button=$('#login button');
  button.disabled=true;
- try{await load()}finally{button.disabled=false}
+ try{await startAdmin()}finally{button.disabled=false}
 };
 $('#logout').onclick=()=>lock('已退出');
 window.addEventListener('pagehide',()=>{if(adminKey)lock()});
@@ -269,6 +306,6 @@ $('#questionForm').onsubmit=async event=>{
 };
 $('#kind').onchange=$('#state').onchange=$('#refresh').onclick=()=>load();
 $('#more').onclick=()=>load(false);
-load();
+startAdmin();
 </script>
 </html>

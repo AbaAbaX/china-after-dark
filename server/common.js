@@ -8,7 +8,8 @@ export const fail = (status, error) => send({error}, status);
 
 // Only handle requests on the intended deployment. Preview domains must be configured separately.
 export function route(fn) {
-  return async ({request,env}) => {
+  return async ctx => {
+    const {request,env}=ctx;
     const url = new URL(request.url);
     if (!env.DB || !env.SITE_ORIGIN) return fail(503,'尚未绑定数据库或站点域名');
     if (url.origin !== env.SITE_ORIGIN) return fail(403,'此域名未开放接口');
@@ -34,7 +35,7 @@ export function route(fn) {
         if (!data || Array.isArray(data) || typeof data !== 'object') return fail(400,'格式不正确');
       } catch {return fail(400,'无法读取内容')}
     }
-    try {return await fn({request,env,url,data})}
+    try {return await fn({request,env,url,data,waitUntil:ctx.waitUntil?.bind(ctx)})}
     catch {return fail(503,'服务暂时不可用，请稍后再试')}
   };
 }

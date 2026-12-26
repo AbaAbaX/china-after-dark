@@ -394,3 +394,23 @@ summary:hover,summary:focus-visible,details[open]>summary{color:var(--gold)}
  h1{font-size:clamp(36px,7vh,46px)}
  #today{margin-top:10px}
 }
+#write span{display:inline}
+#next{max-width:100%}
+#next span{overflow-wrap:anywhere}
+#readEnd,#draftLine{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#bfc7e3;font-size:13px}
+#reread,#discardDraft{color:var(--gold);min-height:34px;font-size:13px;flex:none}
+#draftLine{margin:-12px 0 10px}
+#draftNote{font-size:12px}
+#savedWatch:not(:empty){display:block;color:#f7d697;line-height:1.6;margin:8px 0}
+#privacy{border-top:1px solid #a4a4d92b}
+#privacy summary{color:#bfc7e3;font-size:13px}
+#measureState{margin-left:auto;color:#abaec9}
+#privacy summary::after{margin-left:4px}
+#privacy label{display:flex;align-items:center;gap:8px;margin:12px 0}
+#measureToggle{width:17px;height:17px;appearance:auto;margin:0;accent-color:var(--gold)}
+#privacy .hint{margin:0;line-height:1.8}
+#guideLink{margin-top:5px}
+@media(max-width:365px){
+ #next{padding-inline:11px;font-size:14px}
+ #next span{max-width:9em}
+}

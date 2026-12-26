@@ -1,4 +1,5 @@
 try{seen=new Set(JSON.parse(localStorage.getItem('night-visits-v1')||'[]'))}catch{}
+const openedHere=new Set();
 const position=i=>{
  const size=Math.min(9,rooms.length-Math.floor(i/9)*9);
  return (size<=6?[4,0,8,2,6,3]:[0,1,2,3,4,5,6,7,8])[i%9];
@@ -7,6 +8,7 @@ const num=i=>String(3-Math.floor(position(i)/3))+'0'+(position(i)%3+1);
 const address=i=>(blocks>1?(Math.floor(i/9)+1)+' 栋 · ':'')+num(i)+' 室';
 function updateVisits(){
  const visited=rooms.filter(x=>seen.has(x.id)).length;
+ if(rooms.length)$('#random span').textContent=visited&&visited<rooms.length?'继续敲窗':'随机敲窗';
  $('#progress span').textContent=visited===rooms.length?'已看完全部 '+rooms.length+' 扇窗':'已探访 '+visited+' / '+rooms.length;
  $('#progress div').replaceChildren();
  for(let j=0;j<windows.children.length;j++){
@@ -49,6 +51,51 @@ function toggleMore(open){
  $('#moreActions').hidden=!open;
 }
 $('#moreStory').onclick=()=>toggleMore($('#moreActions').hidden);
+// Keep ordinary reading in the selected city. Crossing cities is always
+// explicit. When revisiting the site, allow a fresh round even after all
+// windows in the browser's persistent history have been opened.
+function nextLocal(){
+ for(const trail of [seen,openedHere]){
+  for(let step=1;step<rooms.length;step++){
+   const index=(current+step)%rooms.length;
+   if(!trail.has(rooms[index].id))return index;
+  }
+ }
+ return -1;
+}
+function nextAction(item,preview){
+ const button=$('#next'),label=$('#next span');
+ $('#readEnd').hidden=true;
+ button.hidden=preview;
+ if(preview)return;
+ const next=nextLocal();
+ if(next!==-1){
+  label.textContent='下一扇窗';
+  button.onclick=()=>read(next);
+  return;
+ }
+ if(activeCity&&rooms.length===1){
+  const available=library.filter(row=>!openedHere.has(row.id)&&row.cityId!==activeCity.id);
+  const destination=findParallel(available)||available[0];
+  if(destination){
+   const city=byCity.get(destination.cityId);
+   label.textContent=city?'去'+city.name+(city.name.length<=3?'读一篇':''):'去全国读一篇';
+   button.onclick=()=>navigate(city||null,destination,city?item:null);
+   $('#same').hidden=true;
+   return;
+  }
+ }
+ label.textContent=model.live&&$('#note').value.trim()?'继续写':'写下今夜';
+ button.onclick=startStory;
+ if(rooms.length>1){
+  $('#readEnd').hidden=false;
+  $('#readEnd span').textContent=(activeCity?'本城':'这里')+'的 '+rooms.length+' 扇窗都读过了';
+  $('#reread').onclick=()=>{
+   for(const room of rooms)openedHere.delete(room.id);
+   read((current+1)%rooms.length);
+  };
+ }
+}
 function read(i,fromOther=null){
  toggleMore(false);
  $('#returnList').hidden=true;
@@ -56,7 +103,7 @@ function read(i,fromOther=null){
  current=i;
  if(!custom){
    if(block!==Math.floor(i/9))showBlock(Math.floor(i/9));
-   seen.add(rooms[i].id);
+   seen.add(rooms[i].id);openedHere.add(rooms[i].id);
    try{localStorage.setItem('night-visits-v1',JSON.stringify(Array.from(seen)))}catch{}
    updateVisits();
  }
@@ -81,28 +128,30 @@ function read(i,fromOther=null){
  $('time').textContent=item.time;
  $('#story').textContent=item.text;
  $('#edit').hidden=$('#contribute').hidden=!custom;
- $('#next').hidden=custom;
- $('#next span').textContent=rooms.length<2?'写下今夜':'下一扇窗';
+ nextAction(item,custom);
  $('#reader').classList.toggle('preview',custom);
  paintRoom($('#picture canvas'),item.scene);
  display('reader',name+' · '+item.city);
  if(model.live)renderInteraction(item,custom);
 
- if(custom&&model.live){$('#submitOnline').hidden=false;prepareCheck()}
+ if(custom&&model.live){measure('preview');saveTabDraft();$('#submitOnline').hidden=false;prepareCheck()}
 }
 function randomRoom(){
  if(!rooms.length)return startStory();
  const list=rooms.map((_,i)=>i).filter(i=>!seen.has(rooms[i].id));
- if(!list.length)rooms.forEach((_,i)=>{if(current!==i||rooms.length===1)list.push(i)});
+ if(!list.length)rooms.forEach((row,i)=>{if(!openedHere.has(row.id))list.push(i)});
+ if(!list.length){
+  for(const row of rooms)openedHere.delete(row.id);
+  rooms.forEach((_,i)=>{if(current!==i||rooms.length===1)list.push(i)});
+ }
  read(list[Math.floor(Math.random()*list.length)]);
 }
 $('#random').onclick=$('#begin').onclick=randomRoom;
-$('#next').onclick=()=>rooms.length>1?read((current+1)%rooms.length):startStory();
 $('#guideLink').onclick=$('#about').onclick=()=>display('guide','关于本站');
 $('#dismiss').onclick=()=>panel.close();
 panel.addEventListener('click',e=>{if(e.target===panel)panel.close()});
 panel.addEventListener('keydown',e=>{
- if($('#reader').hidden||current<0||e.altKey||e.ctrlKey||e.metaKey)return;
+ if($('#reader').hidden||current<0||rooms.length<2||e.altKey||e.ctrlKey||e.metaKey)return;
  if(e.key==='ArrowRight'||e.key==='ArrowLeft')read((current+(e.key==='ArrowRight'?1:-1)+rooms.length)%rooms.length);
 });
 function choose(i){
@@ -114,7 +163,7 @@ function choose(i){
 }
 styles.forEach(([label],i)=>{
  const b=document.createElement('button'),c=paper(60,44);b.type='button';b.setAttribute('aria-label',label);
- b.title=label;b.onclick=()=>choose(i);paintRoom(c,i);b.append(c);$('#scenes').append(b);
+ b.title=label;b.onclick=()=>{choose(i);if(model.live)saveTabDraft()};paintRoom(c,i);b.append(c);$('#scenes').append(b);
 });
 choose(0);
 function openWrite(){
@@ -124,7 +173,7 @@ function openWrite(){
  openForm();
 }
 function startStory(){
- if(model.live)setTopic(null);
+ if(model.live&&!$('#note').value.trim())setTopic(null);
  openWrite();
 }
 $('#write').onclick=$('#vacant').onclick=startStory;
@@ -138,6 +187,7 @@ function openForm(){
 $('#note').oninput=()=>{
  const note=$('#note');
  note.setCustomValidity(note.value.trim()?'':'请写几个字吧');
+ if(model.live&&note.value.trim())measure('write');
  $('#charCount').textContent=note.value.length+' / 200';
 };
 $('#compose').onsubmit=e=>{

@@ -1,31 +1,49 @@
 // The online build loads only moderated stories from the configured site.
 const liveStatus=$('#liveStatus');
 const submitButton=$('#submitOnline');
-let sitekey, sending=false;
+let sitekey,sending=false,loadedAt=0,fetchingLibrary=false,refreshLater=false;
+function refreshIfStale(){
+ if(!loadedAt||fetchingLibrary||document.hidden)return;
+ if(Date.now()-loadedAt<180000&&(!todayQuestion||beijingDay()===todayQuestion.day))return;
+ if(panel.open||atlas.open){refreshLater=true;return}
+ refreshLater=false;
+ loadLibrary(true);
+}
+for(const dlg of [panel,atlas])dlg.addEventListener('close',()=>{if(refreshLater)refreshIfStale()});
 
-async function loadLibrary(){
+async function loadLibrary(silent=false){
+ if(fetchingLibrary)return;
+ fetchingLibrary=true;
  try{
   const entries=[];
-  let after=0, question;
+  let after=0,question,nextKey;
   do{
    const response=await fetch('/api/stories?after='+after,{cache:'no-store',signal:AbortSignal.timeout(15000)});
    if(!response.ok)throw Error();
    const data=await response.json();
    after=data.after;
-   sitekey=data.sitekey;
+   nextKey=data.sitekey;
    question=data.question||question;
    for(const row of data.rooms)entries.push({...row,city:byCity.get(row.cityId)?.name||'未标注城市'});
   }while(after);
+  if(silent&&(panel.open||atlas.open)){refreshLater=true;return}
+  const previousBlock=block;
+  sitekey=nextKey;
   library=entries;
   indexStories();
   restore();
+  if(silent&&previousBlock&&previousBlock<blocks)showBlock(previousBlock);
   showToday(question);
   liveStatus.hidden=true;
   $('#world').inert=false;
+  loadedAt=Date.now();
+  measure('visit');
  }catch{
-  liveStatus.textContent='暂时没能读到城市的夜晚，点此重试';
-  liveStatus.onclick=loadLibrary;
- }
+  if(!silent){
+   liveStatus.textContent='暂时没能读到城市的夜晚，点此重试';
+   liveStatus.onclick=()=>loadLibrary();
+  }
+ }finally{fetchingLibrary=false}
 }
 
 async function nightPost(path,body){
@@ -109,7 +127,7 @@ submitButton.onclick=async()=>{
  submitButton.disabled=true;
  $('#notice').textContent='正在提交…';
  try{
-  const result=await nightPost('stories',{...item,token});
+  const result=await nightPost('stories',{...item,token,visitor:visibleVisitor()});
   if(result.status!=='pending')throw Error('未能确认投稿状态');
   clearCheck();
   const persisted=saveReceipt(item);
@@ -118,17 +136,15 @@ submitButton.onclick=async()=>{
   $('#receiptBox').open=!persisted;
   $('#receiptReady').value=item.receipt;
   $('#copyReceipt').textContent='复制凭证';
-  clearComposeExtras();
-  $('#note').value='';$('#note').setCustomValidity('');
-  $('#charCount').textContent='0 / 200';
-  $('#time').value='';writingCity=null;updateField();choose(0);
+  emptyDraft();
+  $('#backHome').textContent=rooms.some(row=>!seen.has(row.id))?'继续敲窗':'回到夜景';
   display('successView','今夜已寄出');
  }catch(error){
   clearCheck();
   $('#notice').replaceChildren(error.message+' ',makeButton('重新验证',()=>prepareCheck()));
  }finally{busy(false)}
 };
-$('#backHome').onclick=()=>panel.close();
+$('#backHome').onclick=()=>rooms.some(row=>!seen.has(row.id))?randomRoom():panel.close();
 $('#checkReceipt').onclick=()=>openAuthor($('#receiptReady').value);
 function bindCopy(button,input){
  button.onclick=async()=>{

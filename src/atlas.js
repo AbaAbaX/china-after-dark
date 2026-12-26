@@ -19,7 +19,7 @@ function indexStories(){
 function selectCity(city){
  atlas.close();
  if(selectForPost){
-  writingCity=city;updateField();
+  writingCity=city;updateField();if(model.live)saveTabDraft();
  }else{
   navigate(city);
  }
@@ -127,9 +127,9 @@ window.addEventListener('popstate',restore);
 window.addEventListener('hashchange',()=>{if(location.hash!==(activeCity?'#city/'+activeCity.id:'#all'))restore()});
 function minutes(time){const [h,m]=time.split(':').map(Number);return h*60+m}
 function distance(a,b){const d=Math.abs(minutes(a)-minutes(b));return Math.min(d,1440-d)}
-function findParallel(){
+function findParallel(source=library){
  const from=rooms[current];
- const options=library.filter(r=>r.cityId&&from.cityId!==r.cityId);
+ const options=source.filter(r=>r.cityId&&from.cityId!==r.cityId);
  const sorted=options.sort((x,y)=>Number(x.id===priorParallel)-Number(y.id===priorParallel)||distance(x.time,from.time)-distance(y.time,from.time));
  return sorted[0];
 }

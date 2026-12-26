@@ -42,7 +42,7 @@
     <button id="weather" aria-pressed="false" aria-label="切换夜雨"><svg><use href="#cloud"/></svg><span>下点雨</span></button>
     <button id="about" aria-label="关于本站"><svg><use href="#book"/></svg><span>关于本站</span></button>
     <button id="myStory" aria-label="我的夜晚" hidden><svg><use href="#moon"/></svg><span>我的夜晚</span><i hidden></i></button>
-    <button id="write" class="outline"><svg><use href="#pen"/></svg>写下今夜</button>
+    <button id="write" class="outline"><svg><use href="#pen"/></svg><span>写下今夜</span></button>
    </nav>
  </header>
  <div class="intro">
@@ -101,7 +101,9 @@
        <button type="button" id="later" aria-controls="endingText" hidden>后来呢？</button>
        <p id="endingText" hidden></p>
      </section>
+     <small id="savedWatch" role="status"></small>
      <small id="reactionError" role="status"></small>
+     <div id="readEnd" hidden><span></span><button type="button" id="reread">再读一篇</button></div>
      <div class="actions" id="readActions">
        <button type="button" id="lamp" aria-pressed="false" hidden><svg><use href="#lantern"/></svg><span>留盏灯</span><small id="lampCount" aria-live="polite"></small></button>
        <button id="next" class="gold small"><span>下一扇窗</span><svg><use href="#arrow"/></svg></button>
@@ -116,6 +118,7 @@
     <div id="topicHeading" hidden><p id="composeTopic"></p><button id="removeTopic" type="button" aria-label="改为普通投稿"><svg><use href="#close"/></svg></button></div>
     <label for="note" id="writeLabel">这么晚了，你为什么还没睡？</label>
     <div class="writingPaper"><textarea required id="note" rows="4" maxlength="200" placeholder="刚刚，楼下的猫终于肯让我摸了。"></textarea><small id="charCount">0 / 200</small></div>
+    <div id="draftLine" hidden><small id="draftNote"></small><button id="discardDraft" type="button">清除草稿</button></div>
     <div class="fields">
      <div class="cityField"><span>城市</span><button type="button" id="place" aria-haspopup="dialog">不显示城市</button></div>
      <label>时间<input required id="time" type="time"></label>
@@ -158,7 +161,13 @@
        </details>
       </div>
       <div id="watchedStories" class="nightList" hidden></div>
-      <button type="button" id="guideLink">关于本站</button>
+      <details id="privacy">
+      <summary>匿名统计<span id="measureState"></span></summary>
+      <p class="hint">为了解有多少人读到第二篇、完成投稿或隔天再来，本站使用独立的浏览器随机码。统计表按天保存摘要和进度，次日结束后在下次访问或查看大盘时只保留汇总。这里不记录 IP、正文或回访凭证。</p>
+      <label><input type="checkbox" id="measureToggle">允许本浏览器参与统计</label>
+      <p class="hint">关闭后不再参与人数统计，阅读、投稿和收藏照常使用。</p>
+     </details>
+     <button type="button" id="guideLink">关于本站</button>
     </div>
     <section id="postDetail" hidden>
      <button type="button" id="returnPosts">‹ 我的投稿</button>
@@ -183,7 +192,7 @@
   <section class="pad" id="guide" hidden>
     <h3>关于中国不眠之夜</h3>
     <p>有时，知道对面还有一扇窗亮着，就觉得这个夜没那么长了。</p>
-    <p>点击「城市漫游」选择一座城，或在故事里点城市名。敲窗只会遇见这里的故事。想去别的地方，就在故事右上方「•••」里点「平行夜晚」，遇见另一座城里曾在相近时刻醒着的人。</p>
+    <p>点「城市漫游」选择一座城，也可以直接点故事里的城市名。下一扇窗优先给你看本城未读的故事。如果本城只有一篇，读完可点另一座城的名字继续读。点开「•••」也能遇见相近时刻的「平行夜晚」。</p>
     <p>城市由你选择，网站不会请求定位。也可以选择「不显示城市」。请别写下真实住址或联系方式。</p>
     <p class="hint">本地样稿的故事均为虚构。探访记录只保存在这台设备上。</p>
     <div class="actions"><button id="begin" class="gold small">去敲窗<svg><use href="#arrow"/></svg></button><a id="repo" hidden target="_blank" rel="noopener">GitHub ↗</a></div>

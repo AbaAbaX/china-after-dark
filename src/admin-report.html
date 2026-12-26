@@ -1,0 +1,58 @@
+<section id="report" aria-label="数据大盘" hidden>
+ <div class="overviewTop">
+  <div class="overviewDate">
+   <h2 id="reportLabel">今日概览</h2>
+   <span id="reportDate"></span>
+   <button id="reportNow" type="button" hidden>回到今天</button>
+  </div>
+  <div class="reportActions">
+   <span id="reportUpdated" role="status"></span>
+   <button id="refreshReport" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg>刷新</button>
+  </div>
+ </div>
+ <div id="reportBody" hidden>
+  <div id="kpis" aria-live="polite"></div>
+  <section class="reportBlock trend">
+   <div class="chartHead">
+    <h3><select id="seriesChoice" aria-label="趋势指标">
+     <option value="active">日活趋势</option>
+     <option value="continued">读到第二篇</option>
+     <option value="submitted">完成投稿</option>
+     <option value="returning">次日回访</option>
+    </select></h3>
+    <div class="period" role="group" aria-label="统计范围">
+     <button type="button" data-days="7" aria-pressed="true">近 7 天</button>
+     <button type="button" data-days="30" aria-pressed="false">近 30 天</button>
+    </div>
+   </div>
+   <div id="trendPlot" role="group" aria-label="选择日期查看当天数据"></div>
+   <div class="chartNote"><span id="rangeNote"></span><span id="pointNote"></span></div>
+  </section>
+  <div class="paths">
+   <section class="reportBlock">
+    <h3>阅读路径</h3><div id="readPath"></div>
+    <p id="readInsight"></p>
+   </section>
+   <section class="reportBlock">
+    <h3>投稿路径</h3><div id="writePath"></div>
+    <p id="writeInsight"></p>
+   </section>
+  </div>
+  <div class="dailyLine">
+    <h3>每日明细</h3><button type="button" id="downloadStats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>导出 CSV</button>
+  </div>
+  <div class="tableScroll" tabindex="0" role="region" aria-label="每日统计明细，可横向滚动">
+   <table><thead id="dailyHeader"></thead><tbody id="dailyRows"></tbody></table>
+  </div>
+  <details id="definitions">
+   <summary>统计口径与隐私</summary>
+   <dl>
+    <dt>日活访客</dt><dd>按北京时间自然日统计。公开页加载成功且可见的浏览器一天计一次。未登录访客按浏览器估算，换设备、清除数据或共用设备会影响人数。审核后台本身不计入。</dd>
+    <dt>读到第二篇</dt><dd>当天打开至少两篇不同公开故事的人数，除以当天打开过故事的人数。全国、各城、收藏与问题页合并去重。打开不代表读完。自己的预览不算阅读。</dd>
+    <dt>完成投稿</dt><dd>当天成功送审原稿的人数，除以当天输入过有效正文的人数。预览包含动笔，成功送审也计入前两步。跨日按各步发生日计。实收篇数按服务端收稿时间统计，含未参与统计的原稿和启用统计当日早些时候收到的原稿，排除补写后续。</dd>
+    <dt>次日回访</dt><dd>统计上一个自然日活跃、所选日期再次到访的浏览器，占上一日全部日活访客的比例。不限首次来访。今天仍在累计，首日和基数为零时不计算比例。</dd>
+    <dt>数据范围</dt><dd id="coverage"></dd>
+   </dl>
+  </details>
+ </div>
+</section>

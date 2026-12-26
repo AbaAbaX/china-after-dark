@@ -10,8 +10,8 @@ const prompts = [
   '这几天，你最想记住哪个平常的瞬间？',
   '哪一种声音会让你想起这座城？'
 ];
-export function chinaDay(){
-  return new Date(Date.now()+8*3600000).toISOString().slice(0,10);
+export function chinaDay(now=Date.now()){
+  return new Date(now+8*3600000).toISOString().slice(0,10);
 }
 export function clean(value,max){
   if(typeof value!=='string')return null;

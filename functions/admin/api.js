@@ -1,6 +1,7 @@
 import {createRemoteJWKSet,jwtVerify} from 'jose';
 import {route,send,fail} from '../../server/common.js';
 import {chinaDay,clean,isStory,question} from '../../server/night.js';
+import {dashboard} from '../../server/audience.js';
 import {checkKey} from '../../server/key.js';
 
 function allowedDay(day){
@@ -30,6 +31,11 @@ export const onRequest = route(async ({request,env,data,url})=>{
   }
   const db=env.DB;
   if(request.method==='GET'){
+    if(url.searchParams.has('stats')){
+      const size=url.searchParams.get('stats');
+      if(!['7','30'].includes(size))return fail(400,'请选择 7 天或 30 天');
+      return send(await dashboard(db,Number(size)));
+    }
     if(url.searchParams.has('day')){
       const day=url.searchParams.get('day');
       if(!allowedDay(day))return fail(400,'请选择今天或之后的日期');

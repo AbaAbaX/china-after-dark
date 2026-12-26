@@ -38,7 +38,7 @@ function setTopic(item){
  $('#writeLabel').textContent=item?'我的回答':'这么晚了，你为什么还没睡？';
  $('#note').placeholder=item?'从一件小事写起……':'刚刚，楼下的猫终于肯让我摸了。';
 }
-$('#removeTopic').onclick=()=>setTopic(null);
+$('#removeTopic').onclick=()=>{setTopic(null);saveTabDraft()};
 function setExtra(type,enabled){
  const poll=type==='Poll';
  const fields=$(poll?'#pollFields':'#endingFields');
@@ -56,8 +56,8 @@ function setExtra(type,enabled){
  $('#extrasLabel').textContent=labels.length?'已添加'+labels.join('和'):'添加投票或后续';
 }
 for(const type of ['Poll','Ending']){
- $('#add'+type).onclick=()=>setExtra(type,true);
- $('#remove'+type).onclick=()=>setExtra(type,false);
+ $('#add'+type).onclick=()=>{setExtra(type,true);saveTabDraft()};
+ $('#remove'+type).onclick=()=>{setExtra(type,false);saveTabDraft()};
 }
 function addDraftExtras(){
  const [prompt,a,b]=['#choicePrompt','#choiceA','#choiceB'].map(sel=>$(sel).value.trim());
@@ -105,8 +105,10 @@ function showToday(question){
 }
 function writeToday(){
  if(!todayQuestion)return;
+ if($('#note').value.trim()&&composeQuestion?.prompt!==todayQuestion.prompt&&
+   !confirm('已有一份未寄出的草稿。要保留正文，用它回答今夜一问吗？'))return;
  setTopic(todayQuestion);
- openWrite();
+ openWrite();saveTabDraft();
 }
 function openPublicStory(story,back,label){
  const startCity=activeCity,startBlock=block,startScroll=panel.scrollTop;
@@ -155,6 +157,7 @@ function renderInteraction(item,preview){
  renderedStory=preview?null:item;
  const marker=++interactionRevision;
  $('#picture').classList.remove('dawn');
+ $('#savedWatch').textContent='';
  $('#interact').hidden=!item.poll&&!item.ending;
  $('#reactionError').textContent=$('#pollResult').textContent=$('#lampCount').textContent='';
  $('#lamp').hidden=preview;
@@ -191,7 +194,7 @@ async function react(action,value,marker=interactionRevision){
  $('#lamp').disabled=true;
  for(const button of choices)button.disabled=true;
  try{
-  const data=await nightPost('reactions',{id:item.id,reader:readerKey,action,value});
+  const data=await nightPost('reactions',{id:item.id,reader:readerKey,action,value,visitor:action==='read'?visibleVisitor():undefined});
   if(marker!==interactionRevision)return;
   $('#lamp').setAttribute('aria-pressed',String(!!data.lit));
   $('#lamp span').textContent=data.lit?'已留灯':'留盏灯';
@@ -241,6 +244,10 @@ $('#watch').onclick=()=>{
  const stored=localWrite('night-watches-v1',Array.from(watches));
  $('#reactionError').textContent=stored?'':'浏览器未允许保存，收藏仅在本次打开时有效。';
  updateWatch(id);
+ if(stored){
+  toggleMore(false);
+  $('#savedWatch').textContent=watches.has(id)?'已收藏，有新后续时「我的夜晚」会亮起。':'已取消收藏。';
+ }
  repaintAuthorButton();
 };
 function unreadEnding(item){
