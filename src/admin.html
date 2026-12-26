@@ -6,6 +6,7 @@
 body{background:#0e132d;color:#f9edda;font:16px/1.7 system-ui,sans-serif;max-width:760px;padding:1.5rem;margin:auto}h1{font:700 clamp(21px,5vw,28px) serif;color:#ffda93}
 form{padding:24px;border:1px solid #404364;border-radius:12px;background:#191e3d;margin:24px 0}
 input{display:block;width:100%;box-sizing:border-box;border:1px solid #646b94;padding:10px;border-radius:6px;background:#0e132d;color:inherit;margin:10px 0 16px;font:inherit}
+details{margin:12px 0}details form{margin:8px 0;padding:12px}blockquote{margin:8px 0;padding:8px 12px;border-left:2px solid #f2c787;overflow-wrap:anywhere}.meta{color:#eed6a9}.filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 button:disabled{opacity:.6}button{margin-bottom:6px}#logout{margin-left:4px}#message{display:block;margin:12px 0}
 article{border:1px solid #404364;background:#191e3d;border-radius:12px;padding:18px;margin:16px 0}
 button,select{background:#2d355a;color:inherit;border:none;border-radius:6px;cursor:pointer;font:inherit;padding:7px 14px;margin-right:10px}
@@ -18,18 +19,30 @@ select{color-scheme:dark}small,#message{color:#c3c8dc}.ok{background:#ffd48d;col
 <button type="submit" class="ok">进入审核台</button><small>刷新页面后需重新登录</small>
 </form>
 <section id="tools" hidden>
+<p id="queueCounts" aria-live="polite"></p>
+<div class="filters">
+<select aria-label="内容类型" id="kind"><option value="stories">所有故事</option><option value="poll">带选择题</option><option value="topic">每日问题投稿</option><option value="endings">故事后续</option></select>
 <select aria-label="状态" id="state"><option value="pending">待审核</option><option value="approved">已公开</option><option value="hidden">已下架</option><option value="rejected">已拒绝</option></select>
 <button id="refresh">刷新</button><button id="logout" hidden>退出</button>
+</div>
+<details id="dailySettings"><summary>设置每日问题</summary>
+<p id="todayQuestion"></p>
+<form id="questionForm"><label>日期（北京时间）<input id="questionDay" required type="date"></label>
+<label>问题<input id="questionText" required maxlength="80"></label>
+<button class="ok" type="submit">保存问题</button><small id="questionStatus" role="status"></small>
+</form></details>
 </section>
 <span id="message" role="status"></span>
 <main></main><button hidden id="more">加载更多</button>
 <script>
 const names=new Map(/* NAMES */);
 const $=s=>document.querySelector(s);
-let after=0,revision=0,adminKey='';
+let after=0,revision=0,adminKey='',currentQuestion;
 function lock(message=''){
  revision++;adminKey='';$('#key').value='';$('#state').value='pending';
  $('main').replaceChildren();$('#tools').hidden=$('#more').hidden=true;
+ $('#queueCounts').textContent=$('#todayQuestion').textContent=$('#questionStatus').textContent='';
+ $('#questionForm').reset();$('#dailySettings').open=false;currentQuestion=null;
  $('#login').hidden=false;$('#message').textContent=message;$('#key').focus();
 }
 async function request(params,body){
@@ -42,17 +55,30 @@ async function request(params,body){
  const data=await res.json();if(!res.ok)throw Error(data.error);
  return data;
 }
-function card(story,from){
+function appendText(box,tag,text,className=''){
+ const element=document.createElement(tag);
+ element.className=className;element.textContent=text;box.append(element);
+}
+function card(story,from,kind){
  const box=document.createElement('article'),title=document.createElement('small'),p=document.createElement('p');
  title.textContent=(names.get(story.cityId)||'未标注城市')+' · '+story.time+' · '+['阅读','电脑','厨房','花房','电影','唱片','洗衣','书桌','卧室'][story.scene]+'  |  '+new Date(story.created*1000).toLocaleString('zh-CN');
  p.textContent=story.text;box.append(title,p);
+ if(story.prompt){
+  appendText(box,'div','如果是你 · '+story.prompt,'meta');
+  appendText(box,'small','① '+story.a+'　② '+story.b);
+ }
+ if(story.topicPrompt)appendText(box,'p',story.topicDay+' · '+story.topicPrompt,'meta');
+ if(story.original){
+  appendText(box,'small','原故事 · '+({approved:'已公开',pending:'待审核',hidden:'已下架',rejected:'未通过'}[story.parentState]));
+  appendText(box,'blockquote',story.original);
+ }
  const ops={pending:['approved','rejected'],approved:['hidden'],hidden:['approved'],rejected:[]};
  for(const to of ops[from]){
   const b=document.createElement('button');b.textContent={approved:'通过并公开',rejected:'拒绝',hidden:'下架'}[to];
-  if(to==='approved')b.className='ok';
+  if(to==='approved'){b.className='ok';b.disabled=kind==='endings'&&story.parentState!=='approved'}
   b.onclick=async()=>{
     for(const button of box.querySelectorAll('button'))button.disabled=true;
-    try{await request('',{id:story.id,from,to});box.remove();$('#message').textContent='已处理'}
+    try{await request('',{id:story.id,from,to,kind:kind==='endings'?'endings':'stories'});await load();$('#message').textContent='已处理'}
     catch(e){$('#message').textContent=e.message;for(const button of box.querySelectorAll('button'))button.disabled=false}
   };
   box.append(b);
@@ -60,14 +86,21 @@ function card(story,from){
  $('main').append(box);
 }
 async function load(reset=true){
- const marker=++revision,state=$('#state').value;
+ const marker=++revision,state=$('#state').value,kind=$('#kind').value;
  if(reset){after=0;$('main').replaceChildren()}
  $('#more').hidden=true;$('#message').textContent='读取中…';
  try{
-  const data=await request('?state='+state+'&after='+after);
+  const data=await request('?state='+state+'&kind='+kind+'&after='+after);
   if(marker!==revision)return;
   $('#tools').hidden=false;$('#login').hidden=true;$('#logout').hidden=!adminKey;
-  data.rows.forEach(row=>card(row,state));after=data.after;
+  if(data.counts)$('#queueCounts').textContent='待审核 · '+data.counts.stories+' 篇故事 · '+data.counts.endings+' 篇后续';
+  if(data.question){
+   currentQuestion=data.question;
+   $('#todayQuestion').textContent=currentQuestion.day+' · '+currentQuestion.prompt;
+   $('#questionDay').min=currentQuestion.day;
+   if(!$('#questionDay').value)$('#questionDay').value=currentQuestion.day;
+  }
+  data.rows.forEach(row=>card(row,state,kind));after=data.after;
   $('#more').hidden=!after;$('#message').textContent=data.rows.length?'':'暂无故事';
  }catch(e){if(marker===revision)$('#message').textContent=e.message}
 }
@@ -78,6 +111,17 @@ $('#login').onsubmit=async e=>{
 };
 $('#logout').onclick=()=>lock('已退出');
 window.addEventListener('pagehide',()=>{if(adminKey)lock()});
-$('#state').onchange=$('#refresh').onclick=()=>load();$('#more').onclick=()=>load(false);load();
+$('#questionForm').onsubmit=async event=>{
+ event.preventDefault();
+ const button=$('#questionForm button');button.disabled=true;
+ $('#questionStatus').textContent='保存中…';
+ try{
+  const {question}=await request('',{action:'question',day:$('#questionDay').value,prompt:$('#questionText').value.trim()});
+  await load();
+  $('#questionStatus').textContent='已保存 '+question.day;
+ }catch(error){$('#questionStatus').textContent=error.message}
+ finally{button.disabled=false}
+};
+$('#kind').onchange=$('#state').onchange=$('#refresh').onclick=()=>load();$('#more').onclick=()=>load(false);load();
 </script>
 </html>

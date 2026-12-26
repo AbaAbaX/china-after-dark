@@ -39,7 +39,7 @@ function showBlock(value){
 $('#prevBlock').onclick=()=>showBlock(block-1);
 $('#nextBlock').onclick=()=>showBlock(block+1);
 function display(id,title){
- for(const name of ['reader','compose','guide'])$('#'+name).hidden=name!==id;
+ for(const name of ['reader','compose','guide','authorView','topicView'])$('#'+name).hidden=name!==id;
  $('#heading').textContent=title;
  if(!panel.open)panel.showModal();
  $('#dismiss').focus({preventScroll:true});panel.scrollTop=0;
@@ -72,6 +72,7 @@ function read(i,fromOther=null){
  $('#next').hidden=custom||rooms.length<2;
  paintRoom($('#picture canvas'),item.scene);
  display('reader',name+' · '+item.city);
+ if(model.live)renderInteraction(item,custom);
  if(!custom)priorParallel=fromOther?.id||null;
  if(custom&&model.live){$('#submitOnline').hidden=false;prepareCheck()}
 }
@@ -104,10 +105,10 @@ function openWrite(){
  }
  openForm();
 }
-$('#write').onclick=$('#vacant').onclick=openWrite;
+$('#write').onclick=$('#vacant').onclick=()=>{if(model.live)setTopic(null);openWrite()};
 $('#edit').onclick=openForm;
 function openForm(){
- if(model.live)clearCheck();
+ if(model.live){clearCheck();clearEndingCheck()}
  const now=new Date();
  if(!$('#time').value)$('#time').value=[now.getHours(),now.getMinutes()].map(n=>String(n).padStart(2,'0')).join(':');
  display('compose','写下今夜');
@@ -118,6 +119,7 @@ for(const key of ['#note']){
 $('#compose').onsubmit=e=>{
  e.preventDefault();
  draft={cityId:writingCity?.id||null,city:writingCity?.name||'不显示城市',time:$('#time').value.slice(0,5),scene:choice,text:$('#note').value.trim().replace(/\s+/g,' ')};
+ if(model.live&&!addDraftExtras())return;
  read(-1);
 };
 function download(blob,name){

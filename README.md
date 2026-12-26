@@ -14,6 +14,13 @@
 - 没有公开故事的城市会邀请访客点亮第一扇窗。写作时可更换城市或不标注城市。页面不请求设备定位。保存明信片和下载草稿只在本机完成。
 - 上海、重庆、杭州、北京、成都、广州有独立的像素地标与配色，其他地点使用共用的夜景画风。地点目录是阅读索引，含地级市、县级市、州、地区等，不是最新行政区划的权威清单。
 
+## 故事互动与回访
+
+- 敲开一扇窗后可以留灯。带选择题的故事在选定答案后展示真实票数。一个浏览器对同一篇故事各留一次灯、投一次票。
+- 投稿可同时提交一篇后续。作者也能在原稿公开后，使用匿名回访凭证补写后续。后台分别审核原稿和后续。原稿下架时，后续一起从公开页消失。
+- 提交后可复制回访凭证，在任意浏览器的「查投稿」查看结果和留灯数。此浏览器保存最近的凭证和「等一个后来」的收藏。丢失凭证后没有账户找回方式。服务端只存凭证摘要。改版前的稿件没有回访凭证。
+- 每日问题按北京时间切换，默认轮换预设题目。管理员可在审核台安排指定日期的问题。已有回答的日期保留原题。公开回答可以按故事城市打开。普通故事与每日问题稿件使用同一条审核队列，并可按类型筛选。
+
 ## 两种构建
 
 | 用途 | 命令 | 输出 |
@@ -26,7 +33,7 @@
 ## 在 Cloudflare 上配置正式站
 
 1. 将仓库根目录连接到 [Cloudflare Pages 的 Git 集成](https://developers.cloudflare.com/pages/get-started/git-integration/)。保留 `functions/`、`server/`、`src/`、`rooms/`、`cities.js` 和构建文件。使用 Node.js 24，保持安装依赖开启。构建命令填 `node build.mjs --live`，输出目录填 `dist`。单独上传静态目录不会提供投稿接口。参阅 [Pages Functions 路由](https://developers.cloudflare.com/pages/functions/routing/)。
-2. 在 Cloudflare 中创建 D1 数据库，在数据库控制台执行 `schema.sql`。在 Pages 项目的设置中为生产环境添加名称为 `DB` 的 [D1 绑定](https://developers.cloudflare.com/pages/functions/bindings/)。预览部署应使用单独的库和凭证，或不绑定资源。
+2. 在 Cloudflare 中创建 D1 数据库，在数据库控制台依次执行 `schema.sql` 和 `migrations/0002-night-interactions.sql`。已有数据库只需执行新增迁移。迁移创建互动相关的表和索引，保留旧故事与审核状态。在 Pages 项目的设置中为生产环境添加名称为 `DB` 的 [D1 绑定](https://developers.cloudflare.com/pages/functions/bindings/)。预览部署应使用单独的库和凭证，或不绑定资源。
 3. 配置正式域名，创建 [Turnstile 组件](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/)，把正式主机名加入允许列表。在下表对应的运行时变量中填写公开站点密钥和私密的服务端密钥。[服务端验证](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)还会检查主机名和动作。
 4. 选择下面的一种管理方式。未配置时，管理接口拒绝所有访问。
    - 单人审核可在本地运行 `node admin-key.mjs ../admin.key.txt`。这个命令把随机密钥写到仓库外的文件，终端只输出 SHA-256 摘要。将摘要设为 `ADMIN_TOKEN_SHA256`，登录时在正式域名的 `/admin/` 输入文件里的原始密钥。请妥善保管文件，任何持有者都有审核权。退出或刷新后需重新登录。要更换密钥，生成新文件，替换线上摘要并重新部署。

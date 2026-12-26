@@ -5,14 +5,24 @@ import {readFileSync} from 'node:fs';
 import {exportJWK,generateKeyPair,SignJWT} from 'jose';
 import {onRequest as stories} from '../functions/api/stories.js';
 import {onRequest as admin} from '../functions/admin/api.js';
+import {onRequest as author} from '../functions/api/author.js';
+import {onRequest as reactions} from '../functions/api/reactions.js';
 import cities from '../cities.js';
 
 const SITE_ORIGIN='https://nights.example', TEAM_DOMAIN='https://demo.cloudflareaccess.com';
 const sql = new DatabaseSync(':memory:');
 sql.exec(readFileSync(new URL('../schema.sql',import.meta.url),'utf8'));
-const DB = {prepare(source){
+const migration=readFileSync(new URL('../migrations/0002-night-interactions.sql',import.meta.url),'utf8');
+sql.exec(migration);
+sql.exec(migration);
+const DB = {async batch(statements){
+ sql.exec('BEGIN');
+ try{const result=[];for(const statement of statements)result.push(await statement.run());sql.exec('COMMIT');return result}
+ catch(error){sql.exec('ROLLBACK');throw error}
+},prepare(source){
  const query=sql.prepare(source);
  return {bind(...args){return {
+   first:async()=>query.get(...args)??null,
    all:async()=>({results:query.all(...args)}),
    run:async()=>({meta:query.run(...args)})
  }}}
@@ -103,4 +113,71 @@ test('single moderator key is required, Access always takes priority', async()=>
  assert.equal(await tryKey('',keyed,change),401);
  assert.equal(await tryKey(key,keyed,change),200);
  assert.equal(await tryKey(key,keyed,{id,from:'approved',to:'hidden'}),200);
+});
+
+test('P0 content, anonymous claims, choice and ending moderation',async t=>{
+ const key='b'.repeat(43);
+ const adminHash=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key))).toString('hex');
+ const config={DB,SITE_ORIGIN,ADMIN_TOKEN_SHA256:adminHash,TURNSTILE_SITEKEY:'test',TURNSTILE_SECRET:'test'};
+ t.mock.method(globalThis,'fetch',async(_,opts)=>Response.json({
+   success:opts.body.get('response')==='pass',hostname:'nights.example',action:'submit_story'
+ }));
+ async function req(handler,path,body,auth=false){
+   const headers={'content-type':'application/json',origin:SITE_ORIGIN};
+   if(auth)headers.authorization='Bearer '+key;
+   const res=await handler({request:new Request(SITE_ORIGIN+path,
+     {headers,method:body?'POST':'GET',body:body?JSON.stringify(body):undefined}),env:config});
+   return {http:res.status,...await res.json()};
+ }
+ const feed=async()=>{
+   const first=await req(stories,'/api/stories');
+   let cursor=first.after;
+   while(cursor){
+     const next=await req(stories,'/api/stories?after='+cursor);
+     first.rooms.push(...next.rooms);
+     cursor=next.after;
+   }
+   return first;
+ };
+
+ const queue=(body,path='/admin/api')=>req(admin,path,body,true);
+ const claim=(receipt,extra)=>req(author,'/api/author',{receipt,...extra});
+ const receipt='1'.repeat(64),reader='2'.repeat(64);
+ const daily=(await feed()).question;
+ const result=await req(stories,'/api/stories',{...submit,receipt,topicDay:daily.day,topicPrompt:daily.prompt,
+   poll:{prompt:'你会告别吗？',a:'会',b:'悄悄走'},ending:'天亮后，我说了再见。'});
+ assert.equal(result.http,201);
+ const {id}=result;
+ assert.equal((await feed()).rooms.find(row=>row.id===id),undefined);
+ assert.equal((await claim('0'.repeat(64))).http,404);
+ assert.equal((await claim(receipt)).ending.state,'pending');
+ assert.equal((await queue({id,from:'pending',to:'approved'})).http,200);
+ assert.equal((await queue(null,'/admin/api?kind=topic&state=approved')).rows.find(row=>row.id===id).topicPrompt,daily.prompt);
+ const ending=(await queue(null,'/admin/api?kind=endings')).rows.find(row=>row.text==='天亮后，我说了再见。');
+ assert.equal(ending.parentState,'approved');
+ assert.equal((await feed()).rooms.find(row=>row.id===id)?.ending,undefined);
+ assert.equal((await queue({id:ending.id,from:'pending',to:'approved',kind:'endings'})).http,200);
+ const approved=(await feed()).rooms.find(row=>row.id===id);
+ assert.equal(approved.ending,ending.text);
+ assert.equal(approved.topic.day,daily.day);
+ assert.equal(approved.poll.a,'会');
+ assert.equal(approved.receipt,undefined);
+ const react=(action,value)=>req(reactions,'/api/reactions',{id,reader,action,value});
+ assert.equal((await react('read')).votes,undefined);
+ assert.deepEqual((await react('vote',1)).votes,[1,0]);
+ assert.deepEqual((await react('vote',2)).votes,[1,0]);
+ assert.equal((await react('lamp')).lamps,1);
+ assert.equal((await react('lamp')).lamps,1);
+ assert.equal((await claim(receipt)).lamps,1);
+ assert.equal((await claim(receipt,{ending:'再写一次',token:'pass'})).http,409);
+ assert.equal((await queue({id:ending.id,from:'approved',to:'hidden',kind:'endings'})).http,200);
+ assert.equal((await claim(receipt,{ending:'另一篇后来',token:'bad'})).http,403);
+ assert.equal((await claim(receipt,{ending:'另一篇后来',token:'pass'})).ending.state,'pending');
+ assert.equal((await feed()).rooms.find(row=>row.id===id)?.ending,undefined);
+ assert.equal((await queue({id,from:'approved',to:'hidden'})).http,200);
+ assert.equal((await react('lamp')).http,404);
+ const next=(await queue(null,'/admin/api?kind=endings')).rows.find(row=>row.text==='另一篇后来');
+ assert.equal((await queue({id:next.id,from:'pending',to:'approved',kind:'endings'})).http,409);
+ assert.equal((await queue({action:'question',day:daily.day,prompt:'已收到回答后禁止替换'})).http,409);
+ assert.equal((await queue({action:'question',day:'2099-01-01',prompt:'新的问题'})).http,200);
 });

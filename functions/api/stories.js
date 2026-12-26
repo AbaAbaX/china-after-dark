@@ -1,36 +1,58 @@
 import cities from '../../cities.js';
 import {route,send,fail} from '../../server/common.js';
-const ids = new Set(cities.map(c=>c[0]));
+import {clean,isReceipt,receiptHash,question,checkSubmission} from '../../server/night.js';
+const ids=new Set(cities.map(c=>c[0]));
 
-export const onRequest = route(async ({request,env,url,data})=>{
-  if (request.method === 'GET') {
-    const cursor = Number(url.searchParams.get('after')||0);
-    if (!Number.isSafeInteger(cursor)||cursor<0) return fail(400,'分页位置无效');
-    // A single approved-only feed powers nationwide, local and parallel reading.
-    const {results} = await env.DB.prepare(`
-      SELECT seq, id, city_id AS cityId, clock AS time, scene, body AS text
-      FROM stories WHERE state='approved' AND seq>? ORDER BY seq LIMIT 201
+export const onRequest=route(async ({request,env,url,data})=>{
+  const db=env.DB;
+  if (request.method==='GET') {
+    const cursor=Number(url.searchParams.get('after')||0);
+    if(!Number.isSafeInteger(cursor)||cursor<0)return fail(400,'分页位置无效');
+    const {results}=await db.prepare(`
+      SELECT s.seq,s.id,s.city_id AS cityId,s.clock AS time,s.scene,s.body AS text,
+        d.choice_prompt AS prompt,d.choice_a AS a,d.choice_b AS b,
+        d.topic_day AS topicDay,d.topic_prompt AS topicPrompt,e.body AS ending
+      FROM stories s
+      LEFT JOIN story_details d ON d.story_id=s.id
+      LEFT JOIN story_endings e ON e.story_id=s.id AND e.state='approved'
+      WHERE s.state='approved' AND s.seq>? ORDER BY s.seq LIMIT 201
     `).bind(cursor).all();
-    return send({rooms:results.slice(0,200).map(({seq,...room})=>room),
-      after:results.length>200?results[199].seq:null,
-      sitekey:env.TURNSTILE_SECRET && env.TURNSTILE_SITEKEY || null});
+    const rooms=results.slice(0,200).map(({seq,prompt,a,b,topicDay,topicPrompt,ending,...room})=>({
+      ...room,...(prompt&&{poll:{prompt,a,b}}),...(topicDay&&{topic:{day:topicDay,prompt:topicPrompt}}),...(ending&&{ending})
+    }));
+    return send({rooms,after:results.length>200?results[199].seq:null,
+      sitekey:env.TURNSTILE_SECRET && env.TURNSTILE_SITEKEY || null,
+      ...(!cursor&&{question:await question(db)})});
   }
-  const {cityId,time,scene,text,token} = data;
-  if ((cityId!==null&&!ids.has(cityId)) || typeof text!=='string' || !text.trim() ||
-      text.length>200 || /[\u0000-\u001f]/.test(text) || !Number.isInteger(scene) || scene<0 || scene>8 ||
-      typeof time!=='string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return fail(400,'请检查城市、时间和正文');
-  if (!env.TURNSTILE_SECRET || !env.TURNSTILE_SITEKEY) return fail(503,'暂未开放投稿');
-  if (!token || typeof token!=='string'||token.length>2048) return fail(403,'请完成验证');
-  const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{
-    method:'POST',body:new URLSearchParams({secret:env.TURNSTILE_SECRET,response:token}),
-    signal:AbortSignal.timeout(8000)
-  });
-  if(!response.ok) return fail(503,'验证服务暂不可用');
-  const check = await response.json();
-  if(check.success!==true || check.hostname!==url.hostname || check.action!=='submit_story')
-    return fail(403,'验证已失效，请重新验证');
-  const id = crypto.randomUUID();
-  await env.DB.prepare('INSERT INTO stories (id,city_id,clock,scene,body) VALUES(?,?,?,?,?)')
-    .bind(id,cityId,time,scene,text.trim()).run();
-  return send({status:'pending'},201);
+  const {cityId,time,scene,text,token,receipt,poll,ending,topicDay,topicPrompt}=data;
+  const body=clean(text,200);
+  if ((cityId!==null&&!ids.has(cityId)) || !body || !Number.isInteger(scene) || scene<0 || scene>8 ||
+      typeof time!=='string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time))return fail(400,'请检查城市、时间和正文');
+  if(receipt!==undefined&&!isReceipt(receipt))return fail(400,'回访凭证格式无效');
+  if(poll!=null&&(!clean(poll.prompt,60)||!clean(poll.a,32)||!clean(poll.b,32)||poll.a.trim()===poll.b.trim()))
+    return fail(400,'请填写问题和两个不同的选项');
+  if(ending!=null&&!clean(ending,300))return fail(400,'请检查后续内容');
+  const hash=receipt?await receiptHash(receipt):null;
+  if(hash){
+    const existing=await db.prepare('SELECT story_id AS id FROM story_details WHERE receipt_hash=?').bind(hash).first();
+    if(existing)return send({status:'pending',id:existing.id});
+  }
+  const daily=topicDay!=null?await question(db):null;
+  if(daily&&(topicDay!==daily.day||topicPrompt!==daily.prompt))return fail(409,'今夜的问题已更新，请返回编辑');
+  const error=await checkSubmission(env,url,token);
+  if(error)return error;
+
+  const id=crypto.randomUUID();
+  const statements=[
+    db.prepare('INSERT INTO stories (id,city_id,clock,scene,body) VALUES(?,?,?,?,?)').bind(id,cityId,time,scene,body)
+  ];
+  if(hash||poll||daily){
+    statements.push(db.prepare(`INSERT INTO story_details
+      (story_id,receipt_hash,choice_prompt,choice_a,choice_b,topic_day,topic_prompt) VALUES(?,?,?,?,?,?,?)`)
+      .bind(id,hash,poll?.prompt.trim()||null,poll?.a.trim()||null,poll?.b.trim()||null,daily?.day||null,daily?.prompt||null));
+  }
+  if(ending)statements.push(db.prepare('INSERT INTO story_endings(id,story_id,body) VALUES(?,?,?)')
+    .bind(crypto.randomUUID(),id,ending.trim()));
+  await db.batch(statements);
+  return send({status:'pending',id},201);
 });

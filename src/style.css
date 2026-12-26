@@ -259,3 +259,29 @@ input:focus,textarea:focus{border-color:var(--gold)}
 
 @media(max-width:430px){#about{display:inline-flex}.brand svg{display:none}nav{gap:3px}nav button:not(.outline){width:28px}#write svg{display:none}}
 @media(max-width:365px){#about{display:none}}
+
+#today{margin-top:14px;max-width:420px;padding:10px 14px;border:1px solid #ffffff2d;border-radius:10px;background:#171b35ed;text-shadow:none}
+#today small,#roomTopic{color:#ffd4a0;font-size:.76rem;letter-spacing:.06em}
+#today p{margin:3px 0 7px;color:#fff1da;font-size:.93rem}
+#today button,#interact button,#savedReceipts button,#watchedStories button,#topicAnswers button{font:inherit;color:inherit;background:#272c4c;border:1px solid #73718a;border-radius:7px;padding:6px 10px;margin:3px 5px 3px 0;white-space:normal;text-align:left}
+#today button{font-size:.76rem}
+#myStory{white-space:nowrap}
+#composeExtras,#interact{border-top:1px solid #ffffff2b;padding:10px 0;margin-top:12px}
+#interact button[aria-pressed=true],#interact button[data-chosen=true]{color:#23192f;background:#ffd599}
+#interact small{display:block;margin:4px 0}
+#picture.dawn::after{content:"";pointer-events:none;position:absolute;inset:0;background:linear-gradient(180deg,#ffdf9f50,#ff9c5630);mix-blend-mode:screen}
+#interact #pollPrompt,#interact #endingText{margin:5px 0 9px;font-size:1rem;line-height:1.6}
+#interact #endingText{padding:10px 12px;background:#2f2740;border-left:2px solid #ffcf91;white-space:pre-wrap}
+#composeExtras details{margin:6px 0}
+#composeExtras summary{cursor:pointer;color:#ffd599}
+#composeExtras input,#receiptInput,#newEnding{display:block;width:100%;background:#111429;color:#fff0dc;border:1px solid #777691;border-radius:6px;padding:7px 9px;font:inherit}
+.optionFields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.optionFields label{min-width:0}
+#savedReceipts,#watchedStories{margin:10px 0}
+#savedReceipts button,#watchedStories button,#topicAnswers button{display:block;width:100%;overflow-wrap:anywhere}
+#receiptForm label,#endingForm label{display:block;margin:8px 0}
+#authorStory,#composeTopic{padding:8px 10px;background:#29223a;white-space:pre-wrap}
+#receiptReady{width:100%;padding:6px 8px;margin:5px 0;background:#111429;color:#fff0dc;border:1px solid #777691;border-radius:5px}
+#composeError,#reactionError{color:#ffbba7}
+#endingCheck{max-width:100%;margin:8px 0}
+@media(max-width:600px){#today{margin-top:8px;padding:5px 8px}#today p{margin:2px 0;font-size:.8rem}#today button{padding:4px 6px}#myStory{font-size:.68rem;padding-inline:4px}}

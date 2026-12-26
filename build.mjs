@@ -38,8 +38,8 @@ if(live){
     .replace('<main id="world">','<button id="liveStatus" role="status">正在读取城市夜景…</button><main id="world">')
     .replace('本地样稿的故事均为虚构。','公开的故事均经过审核。')
     .replace('仅在本机生成明信片，不会自动公开。','预览后可自行决定是否匿名投稿。审核通过后对所有人公开。')
-    .replace(/<div id="contribute".*?<\/div>/,'<div id="contribute" hidden><p id="notice" role="status"></p><div id="check"></div><button type="button" id="submitOnline" class="gold small" disabled>匿名投稿</button></div>')
-    .replace('/* LIVE */',()=>read('src/live.js'));
+    .replace(/<div id="contribute".*?<\/div>/,'<div id="contribute" hidden><p id="notice" role="status"></p><div id="check"></div><button type="button" id="submitOnline" class="gold small" disabled>匿名投稿</button><section id="receiptBox" hidden><label>请保存匿名回访凭证<input readonly id="receiptReady"></label><button type="button" id="copyReceipt">复制凭证</button> <button type="button" id="checkReceipt">查投稿</button></section></div>')
+    .replace('/* LIVE */',()=>read('src/live.js')+'\n'+read('src/interactions.js')+'\n$("#world").inert=true;loadLibrary();');
   mkdirSync('dist/admin',{recursive:true});
   writeFileSync('dist/_headers',read('src/_headers'));
   writeFileSync('dist/admin/index.html',read('src/admin.html').replace('/* NAMES */',()=>JSON.stringify(cities.map(([id,name])=>[id,name]))));
