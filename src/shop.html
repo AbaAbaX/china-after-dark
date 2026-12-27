@@ -1,0 +1,68 @@
+<dialog id="shopDialog" aria-labelledby="shopTitle">
+ <div class="inside pad">
+  <button type="button" id="shopDismiss" class="featureClose" aria-label="关闭夜晚小店"><svg><use href="#close"/></svg></button>
+  <h3 id="shopTitle">夜晚小店</h3>
+  <div class="shopNav">
+   <button id="openShopCatalog" type="button">夜晚小店</button>
+   <button id="openShopOrders" type="button">我的订单</button>
+  </div>
+  <div id="shopCatalog" hidden>
+   <label for="shopCity">选择城市</label>
+   <select id="shopCity" required><option value="">选择一座城</option></select>
+   <div class="shopProducts">
+    <button type="button" id="shopCollectible" data-shop-kind="collectible" aria-pressed="false" hidden>
+     <strong>城市限定数字收藏</strong>
+     <span>一张属于这座城的像素夜景，支付成功后可下载 PNG。</span><b></b>
+    </button>
+    <button type="button" id="shopPremium" data-shop-kind="premium" aria-pressed="false" hidden>
+     <strong>送你一扇窗专属版</strong>
+     <span>任选 9 种窗景，留下专属留言。生成的链接有效 30 天。</span><b></b>
+    </button>
+   </div>
+   <form id="shopCheckout" hidden>
+    <div id="shopCheck"></div>
+    <button type="submit" id="shopCreate" class="gold small" disabled>创建订单</button>
+   </form>
+  </div>
+  <div id="shopOrders" hidden>
+   <div id="shopHistory"></div>
+   <form id="shopRecover">
+    <label for="shopRecoveryCode">找回订单</label>
+    <input id="shopRecoveryCode" type="password" placeholder="粘贴购买时保存的找回码" spellcheck="false" autocomplete="off" required>
+    <button type="submit" class="gold small">查询订单</button>
+   </form>
+  </div>
+  <div id="shopOrder" hidden>
+   <p id="shopOrderTitle"></p>
+   <p id="shopOrderStateText" class="hint"></p>
+   <details id="shopCode">
+    <summary>保存订单找回码</summary>
+    <p class="hint">换设备或清理浏览器后，用此码找回订单和商品。请自行保管。</p>
+    <input id="shopCodeValue" aria-label="订单找回码" readonly>
+    <button type="button" id="copyShopCode">复制找回码</button>
+   </details>
+   <div id="shopPay" hidden>
+    <button type="button" id="shopPayNow" class="gold small">去支付宝付款</button>
+    <p id="shopDesktopHint" class="hint" hidden>当前开放电脑网站支付。手机如无法打开收银台，可用找回码在电脑上继续付款。</p>
+   </div>
+   <button type="button" id="shopRefresh" hidden>刷新订单状态</button>
+   <div id="shopCollectibleDelivery" hidden>
+    <canvas id="shopArtwork" width="1080" height="810" role="img" aria-label="城市限定数字收藏预览"></canvas>
+    <button type="button" class="gold small" id="shopDownload">下载数字收藏</button>
+   </div>
+   <div id="shopGiftDelivery" hidden>
+    <form id="shopGiftForm">
+     <label for="shopGiftScene">专属窗景</label><select id="shopGiftScene"></select>
+     <canvas id="shopGiftPreview" width="60" height="44" aria-hidden="true"></canvas>
+     <label for="shopGiftText">给对方的留言</label>
+     <textarea id="shopGiftText" maxlength="100" rows="3" required placeholder="请避开姓名、住址和联系方式"></textarea>
+     <p class="hint">可生成一扇窗，链接在点亮后 30 天熄灯。收到链接的人都可以打开。</p>
+     <button type="submit" class="gold small">点亮专属窗</button>
+    </form>
+    <button type="button" class="gold small" id="shopShowGift" hidden>查看并分享专属窗</button>
+   </div>
+   <p id="shopHelpText" class="hint"></p>
+  </div>
+  <p id="shopStatus" class="hint" role="status" aria-live="polite"></p>
+ </div>
+</dialog>

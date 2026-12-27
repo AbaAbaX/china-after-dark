@@ -40,7 +40,8 @@ html=html.replace('<!-- CONTRIBUTION -->',contribution);
 mkdirSync(outDir,{recursive:true});
 if(live){
   html=html
-    .replace('<!-- P0 DIALOGS -->',()=>read('src/gifts.html'))
+    .replace('<!-- P0 DIALOGS -->',()=>read('src/gifts.html')+'\n'+read('src/shop.html'))
+    .replace('<!-- SHOP ORDERS LINK -->','<button id="shopOrdersEntry" type="button">我的订单</button>')
     .replace('<span id="sample">样稿 · 故事均为虚构</span>','')
     .replace('<main id="world">','<button id="liveStatus" role="status">正在读取城市夜景…</button><main id="world">')
     .replace('本地样稿的故事均为虚构。','公开的故事均经过审核。')
@@ -48,7 +49,7 @@ if(live){
     .replace('仅在本机生成明信片，不会自动公开。','匿名投稿经审核后公开，请避开姓名和联系方式。')
     .replace('预览我的窗户','预览我的故事')
     .replace('探访记录只保存在这台设备上。','已读和收藏只保存在本机。可在「我的夜晚」中关闭匿名统计。')
-    .replace('/* LIVE */',()=>read('src/live.js')+'\n'+read('src/interactions.js')+'\n'+read('src/draft.js')+'\n'+read('src/audience.js')+'\n'+read('src/gifts.js')+'\n$("#world").inert=true;loadLibrary();');
+    .replace('/* LIVE */',()=>read('src/live.js')+'\n'+read('src/interactions.js')+'\n'+read('src/draft.js')+'\n'+read('src/audience.js')+'\n'+read('src/gifts.js')+'\n'+read('src/shop.js')+'\n$("#world").inert=true;loadLibrary();');
   for(const [file,contents] of Object.entries(searchFiles(origin)))writeFileSync('dist/'+file,contents);
   for(const file of ['icon.svg','404.html','night.png'])copyFileSync('src/'+file,'dist/'+file);
   for(const page of pages){
@@ -61,7 +62,8 @@ if(live){
   writeFileSync('dist/admin/index.html',read('src/admin.html')
     .replace('/* REPORT CSS */',()=>read('src/admin-report.css'))
     .replace('<!-- REPORT MARKUP -->',()=>read('src/admin-report.html'))
-    .replace('/* REPORT JS */',()=>read('src/admin-report.js')+'\n'+read('src/admin-support.js'))
+    .replace('<!-- SHOP ADMIN -->',()=>read('src/admin-shop.html'))
+    .replace('/* REPORT JS */',()=>read('src/admin-report.js')+'\n'+read('src/admin-support.js')+'\n'+read('src/admin-shop.js'))
     .replace('/* NAMES */',()=>JSON.stringify(cities.map(([id,name])=>[id,name]))));
 }else{
   writeFileSync('demo/index.html',html.replace('<!-- NIGHT GUIDE -->',''));

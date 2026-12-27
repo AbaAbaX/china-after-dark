@@ -1,0 +1,25 @@
+<section id="shopSettings" hidden>
+ <form id="shopSetup">
+  <h2>商品与定价</h2>
+  <p>金额以人民币计。留空可停售单款，已创建订单按原价处理。</p>
+  <label>城市限定数字收藏（元）<input id="priceCollectible" inputmode="decimal" placeholder="例如 9.90"></label>
+  <label>送你一扇窗专属版（元）<input id="pricePremium" inputmode="decimal" placeholder="例如 6.90"></label>
+  <label>售后联系方式<input id="shopHelp" maxlength="120" placeholder="例如客服邮箱，将展示给买家"></label>
+  <p id="shopPayReady" class="byline" role="status"></p>
+  <label class="shopCheck"><input id="shopOpen" type="checkbox"> 开放下单</label>
+  <footer><button type="submit" class="ok" disabled>保存商品设置</button><span id="shopSetupStatus" role="status"></span></footer>
+ </form>
+ <section aria-labelledby="ordersTitle">
+  <h2 id="ordersTitle">商品订单</h2>
+  <p>支付宝通知通过验签并核对金额后，订单会自动更新。</p>
+  <div class="byline">
+   <label>订单状态 <select id="shopOrderState">
+    <option value="awaiting">待付款</option><option value="paid">已付款</option><option value="closed">已关闭</option>
+   </select></label>
+   <button type="button" id="shopOrderRefresh">刷新订单</button>
+  </div>
+  <p id="shopOrderStatus" role="status"></p>
+  <div id="shopOrderList"></div>
+  <button type="button" id="shopOrderNext" hidden>加载更多订单</button>
+ </section>
+</section>

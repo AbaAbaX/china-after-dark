@@ -4,6 +4,7 @@ import {chinaDay,clean,isStory,question} from '../../server/night.js';
 import {shareDashboard} from '../../server/shares.js';
 import {dashboard} from '../../server/audience.js';
 import {checkKey} from '../../server/key.js';
+import {manageShop} from '../../server/shop.js';
 
 function allowedDay(day){
   if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day)||day<chinaDay())return false;
@@ -30,6 +31,7 @@ export const onRequest = route(async ({request,env,data,url})=>{
     if(!env.ADMIN_TOKEN_SHA256)return fail(403,'未配置审核员');
     if(!await checkKey(request,env.ADMIN_TOKEN_SHA256))return fail(401,'请使用管理密钥登录');
   }
+  if(url.searchParams.has('shop'))return manageShop({request,env,url,data});
   const db=env.DB;
   if(request.method==='GET'){
     if(url.searchParams.has('support')){

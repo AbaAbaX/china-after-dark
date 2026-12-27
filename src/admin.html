@@ -39,7 +39,9 @@ footer{padding-top:15px;border-top:1px solid var(--line)}
 .ok{background:var(--gold);color:#251929;border-color:transparent;font-weight:600}
 #more{margin:15px auto;display:block}
 #dateHelp{display:block;margin-bottom:16px}
-#dailySettings,#supportSettings{max-width:640px}
+#dailySettings,#supportSettings,#shopSettings{max-width:640px}
+.shopCheck input{display:inline-block;width:auto;margin-inline-end:4px}
+#shopOrderList p{overflow-wrap:anywhere}
 #supportPreview{display:block;width:min(192px,100%);max-height:240px;object-fit:contain;margin:16px 0;border-radius:6px}
 #supportForm p{font-size:14px;color:var(--muted)}
 #questionDay{max-width:240px}
@@ -68,6 +70,7 @@ footer{padding-top:15px;border-top:1px solid var(--line)}
   <button data-section="stories" aria-pressed="true">故事<span id="storyTotal"></span></button>
   <button data-section="endings" aria-pressed="false">后续<span id="endingTotal"></span></button>
   <button data-section="support" aria-pressed="false">赞赏设置</button>
+  <button data-section="shop" aria-pressed="false">小店与订单</button>
   <button data-section="daily" aria-pressed="false">每日问题</button>
  </nav>
  <!-- REPORT MARKUP -->
@@ -100,6 +103,7 @@ footer{padding-top:15px;border-top:1px solid var(--line)}
    <footer><button class="ok" type="submit">保存问题</button><span id="questionStatus" role="status"></span></footer>
   </form>
  </section>
+ <!-- SHOP ADMIN -->
 </section>
 <span id="message" role="status"></span>
 <main></main>
@@ -121,6 +125,8 @@ function showSection(name){
  $('#dailySettings').hidden=name!=='daily';
  $('#supportSettings').hidden=name!=='support';
  if(name!=='support')resetSupport();
+ $('#shopSettings').hidden=name!=='shop';
+ if(name!=='shop')resetShop();
  $('#kind').hidden=name!=='stories';
  $('#kind').value='stories';
  $('#state').value='pending';
@@ -269,11 +275,17 @@ function openSection(name){
  showSection(name);
  if(section==='stats')return loadReport();
  if(section==='support')return loadSupport();
+ if(section==='shop')return loadShop();
  if(section==='daily'){$('#questionDay').value=today;return loadQuestion()}
  return load();
 }
 async function startAdmin(){
  const tab=location.hash.slice(1);
+ if(tab==='shop'){
+  await openSection('stories');
+  if(!$('#tools').hidden&&section==='stories')return openSection('shop');
+  return;
+ }
  if(tab==='daily'||tab==='support'){
   // Resolve the Beijing day from the server before opening the date form.
   await openSection('stats');

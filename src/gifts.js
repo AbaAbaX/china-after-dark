@@ -15,6 +15,7 @@ function giftView(mode,title){
  $('#giftDelivery').hidden=mode!=='deliver';
  $('#giftReceive').hidden=mode!=='receive';
  $('#giftTitle').textContent=title;
+ giftDialog.classList.remove('premiumGift');
  giftStatus.textContent='';
  if(!giftDialog.open)giftDialog.showModal();
  giftDialog.scrollTop=0;
@@ -74,6 +75,7 @@ function showDelivery(item){
  delivering=item;
  showGiftScene(item.scene);
  giftView('deliver','这扇窗为你亮好了');
+ giftDialog.classList.toggle('premiumGift',!!item.premium);
  $('#giftLink').value=giftUrl(item.id);
  $('#giftShare').hidden=!navigator.share;
  const expires=new Date(item.expires*1000).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false});
@@ -175,6 +177,7 @@ async function openGiftRoute(){
   showGiftScene(item.scene);
   $('#giftMessage').textContent=item.text;
   giftView('receive','有人在'+(city?.name||'这座城')+'为你留了一扇窗');
+  giftDialog.classList.toggle('premiumGift',!!item.premium);
   recordGiftOpen();
  }catch{
   if(run!==giftLoad)return;

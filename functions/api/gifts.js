@@ -14,7 +14,14 @@ export const onRequest=route(async ({request,env,url,data,waitUntil})=>{
   if(!validId(url.searchParams.get('id')))return fail(404,'这扇窗已熄灯或链接无效');
   const gift=await db.prepare(`SELECT body AS text, city_id AS cityId, scene, expires
    FROM night_gifts WHERE id=? AND expires>unixepoch()`).bind(url.searchParams.get('id')).first();
-  return gift?send(gift):fail(404,'这扇窗已熄灯或链接无效');
+  if(!gift)return fail(404,'这扇窗已熄灯或链接无效');
+  const billing=await db.prepare("SELECT state FROM night_shop_orders WHERE gift_id=?").bind(url.searchParams.get('id')).first()
+   .catch(error=>{
+    if(/no such table: night_shop_orders/.test(error.message))return null;
+    throw error;
+   });
+  if(billing?.state==='closed')return fail(404,'这扇窗已熄灯或链接无效');
+  return send(billing?{...gift,premium:true}:gift);
  }
  const {id,action}=data;
  if(!validId(id))return fail(400,'窗户链接无效');

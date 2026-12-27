@@ -73,7 +73,9 @@ function skyline(canvas,name){
 }
 function destinationCard(city) {
  const key=city.name,c=paper(136,78),{r,o,g,glow,grad}=brush(c);
- const [a,b,h]=featured[key],rand=rng(+city.id),n=k=>Math.floor(rand()*k);
+ const rand=rng(+city.id),n=k=>Math.floor(rand()*k);
+ const hue=Math.floor(rng(+city.id)()*92)+182;
+ const [a,b,h]=featured[key]||['#172143','hsl('+hue+' 35% 42%)','hsl('+((hue+100)%360)+' 65% 70%)'];
  grad(0,0,136,62,[a,b,h]);
  for(let i=0;i<55;i++)r(n(136),n(36),1,1,'#ffffdf93');
  for(let j=0;j<10;j++)r(n(117),12+n(30),7+n(20),1,'#ffd3cd38');

@@ -48,7 +48,7 @@
 ## 在 Cloudflare 上配置正式站
 
 1. 将仓库根目录连接到 [Cloudflare Pages 的 Git 集成](https://developers.cloudflare.com/pages/get-started/git-integration/)。保留 `search-pages.mjs`、`functions/`、`server/`、`src/`、`rooms/`、`cities.js` 和构建文件。使用 Node.js 24，保持安装依赖开启。构建命令填 `node build.mjs --live`，输出目录填 `dist`。单独上传静态目录不会提供投稿接口。参阅 [Pages Functions 路由](https://developers.cloudflare.com/pages/functions/routing/)。
-2. 在 Cloudflare 中创建 D1 数据库，在数据库控制台依次执行 `schema.sql`、`migrations/0002-night-interactions.sql` 、`migrations/0003-audience.sql` 和 `migrations/0004-gifts-and-support.sql`。已有数据库只需在发布前执行尚未应用的迁移。迁移新增互动、统计相关表及索引，保留旧故事与审核状态。在 Pages 项目的设置中为生产环境添加名称为 `DB` 的 [D1 绑定](https://developers.cloudflare.com/pages/functions/bindings/)。预览部署应使用单独的库和凭证，或不绑定资源。
+2. 在 Cloudflare 中创建 D1 数据库，在数据库控制台依次执行 `schema.sql`、`migrations/0002-night-interactions.sql` 、`migrations/0003-audience.sql` 、`migrations/0004-gifts-and-support.sql` 和 `migrations/0005-night-shop.sql`。已有数据库只需在发布前执行尚未应用的迁移。迁移新增互动、统计相关表及索引，保留旧故事与审核状态。在 Pages 项目的设置中为生产环境添加名称为 `DB` 的 [D1 绑定](https://developers.cloudflare.com/pages/functions/bindings/)。预览部署应使用单独的库和凭证，或不绑定资源。
 3. 配置正式域名，创建 [Turnstile 组件](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/)，把正式主机名加入允许列表。在下表对应的运行时变量中填写公开站点密钥和私密的服务端密钥。[服务端验证](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)还会检查主机名和动作。
 4. 选择下面的一种管理方式。未配置时，管理接口拒绝所有访问。
    - 单人审核可在本地运行 `node admin-key.mjs ../admin.key.txt`。这个命令把随机密钥写到仓库外的文件，终端只输出 SHA-256 摘要。将摘要设为 `ADMIN_TOKEN_SHA256`，登录时在正式域名的 `/admin/` 输入文件里的原始密钥。请妥善保管文件，任何持有者都有审核权。退出或刷新后需重新登录。要更换密钥，生成新文件，替换线上摘要并重新部署。
@@ -101,3 +101,25 @@ node build.mjs --live
 「送你一扇窗」免费生成 24 小时有效的链接。拿到链接的人可以看留言，留言不会出现在全国或城市故事列表中。赠送者可以在生成链接的浏览器里打开链接并提前熄灯。创建赠送窗使用现有 Turnstile 站点，独立验证 `create_gift` 场景。
 
 在审核后台的「赞赏设置」上传自己的收款码并保存，即可开启赞赏入口。移除图片会关闭入口。网站通过图片展示收款方提供的二维码。大盘的「分享效果」统计按日去重的赠送者、分享操作、收件来访和估算的首次来访，支持 7 天、30 天及 CSV 导出。
+
+
+### 夜晚小店与支付宝
+
+审核后台的「小店与订单」分别设置两种商品的人民币价格，留空可下架单款。每笔订单保存创建时的价格。城市限定数字收藏是一张按城市绘制的 PNG，专属窗可选择九种窗景并留言，生成后 30 天有效。订单在本机保存，换设备用订单找回码查询。
+
+在支付宝开放平台使用与商家签约关联的自研应用，确认应用已开通电脑网站支付或手机网站支付。本店使用普通公钥模式和 RSA2。在 Cloudflare Pages 的**生产环境**配置下列变量，随后重新部署。
+
+| 名称 | 值 |
+| --- | --- |
+| `ALIPAY_APP_ID` | 自研应用 AppID |
+| `ALIPAY_SELLER_ID` | 该应用对应的收款商户 PID |
+| `ALIPAY_CHANNELS` | 已开通的渠道。电脑网站支付用 `desktop`，手机网站支付用 `wap`，两项都已开通时填 `desktop,wap` |
+| `ALIPAY_APP_PRIVATE_KEY` | 应用 RSA2 私钥，PKCS#8 PEM 或 Base64 DER，保存为 Secret |
+| `ALIPAY_PUBLIC_KEY` | 支付宝公钥，SPKI PEM 或 Base64 DER，保存为 Secret |
+
+支付宝支付请求使用当前正式站的 `/api/alipay-notify` 作为异步通知地址。回跳页只查询订单状态。异步通知通过验签并匹配应用、收款商户、商户订单号和金额后才确认付款。重复通知不会生成额外的商品。全额退款或关闭通知会关闭订单，关闭后不能再下载收藏或打开专属窗链接。已下载的图片无法收回。退款操作由商家在支付宝后台处理。
+
+配置完成后，在「小店与订单」保存价格及公开售后联系方式，再开启下单。先在真实收银台验证一笔获授权的付款与发货。申请调整收款额度时，使用正式网站的首页、商品和站内付款页实际截图，并按商户平台要求提供材料。
+
+- [支付宝电脑网站支付快速接入](https://s.apifox.cn/apidoc/docs-site/3618910/doc-3271411)
+- [支付宝异步通知说明](https://s.apifox.cn/apidoc/docs-site/3618910/doc-3272011)
