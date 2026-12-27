@@ -4,13 +4,13 @@ import {clean,isReceipt,receiptHash,lamps,checkSubmission} from '../../server/ni
 export const onRequest=route(async ({request,env,url,data})=>{
   if(request.method!=='POST')return fail(405,'请求方式不支持');
   const {receipt,ending,token}=data;
-  if(!isReceipt(receipt))return fail(400,'请输入完整的回访凭证');
+  if(!isReceipt(receipt))return fail(400,'请粘贴完整的投稿码');
   const db=env.DB;
   const story=await db.prepare(`
     SELECT s.id,s.state,s.body AS text,s.city_id AS cityId,s.clock AS time
     FROM stories s JOIN story_details d ON d.story_id=s.id WHERE d.receipt_hash=?
   `).bind(await receiptHash(receipt)).first();
-  if(!story)return fail(404,'没有找到这份投稿');
+  if(!story)return fail(404,'没有找到这篇投稿，请核对投稿码。');
   if(ending!==undefined){
     const body=clean(ending,300);
     if(!body)return fail(400,'请填写 1 至 300 字的后续');

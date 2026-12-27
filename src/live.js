@@ -132,10 +132,10 @@ submitButton.onclick=async()=>{
   clearCheck();
   const persisted=saveReceipt(item);
   $('#delivery').textContent=item.cityId?'审核通过后，这扇窗会在全国夜景和'+item.city+'亮起。':'审核通过后，这扇窗会在全国夜景亮起。';
-  $('#savedHint').textContent=persisted?'已存到本机的「我的夜晚」。换设备前请备份回访凭证。':'本机无法保存，请先复制下方凭证。';
+  $('#savedHint').textContent=persisted?'这篇投稿已存到「我的夜晚」。建议复制投稿码，换设备也能找回。':'这个浏览器无法保存投稿，请复制下方的投稿码。';
   $('#receiptBox').open=!persisted;
   $('#receiptReady').value=item.receipt;
-  $('#copyReceipt').textContent='复制凭证';
+  $('#copyReceipt').textContent='复制投稿码';
   emptyDraft();
   $('#backHome').textContent=rooms.some(row=>!seen.has(row.id))?'继续敲窗':'回到夜景';
   display('successView','今夜已寄出');

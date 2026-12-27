@@ -42,7 +42,7 @@ if(live){
     .replace('<span id="sample">样稿 · 故事均为虚构</span>','')
     .replace('<main id="world">','<button id="liveStatus" role="status">正在读取城市夜景…</button><main id="world">')
     .replace('本地样稿的故事均为虚构。','公开的故事均经过审核。')
-    .replace('<p class="hint">公开的故事', '<p>给故事留一盏灯，或用「•••」收藏。投稿后到「我的夜晚」查看审核进度、备份凭证或补写后续。</p><p class="hint">公开的故事')
+    .replace('<p class="hint">公开的故事', '<p>给故事留一盏灯，或用「•••」收藏。投稿后到「我的夜晚」查看审核进度、保存投稿码或补写后续。</p><p class="hint">公开的故事')
     .replace('仅在本机生成明信片，不会自动公开。','匿名投稿经审核后公开，请避开姓名和联系方式。')
     .replace('预览我的窗户','预览我的故事')
     .replace('探访记录只保存在这台设备上。','已读和收藏只保存在本机。可在「我的夜晚」中关闭匿名统计。')

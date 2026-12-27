@@ -161,27 +161,40 @@
        <button type="button" id="myWatches" aria-pressed="false">收藏</button>
       </div>
       <div id="postsSection">
-       <div id="savedReceipts" class="nightList"></div>
-       <details id="importReceipt"><summary>用回访凭证找回投稿</summary>
-        <form id="receiptForm"><label>匿名回访凭证<input id="receiptInput" type="password" autocomplete="off" spellcheck="false" required placeholder="粘贴投稿时保存的凭证"></label>
-        <button type="submit" class="gold small">查看投稿</button></form>
+       <p id="savedNote" class="hint" hidden>点开一篇，查看审核进度。</p>
+       <div id="savedReceipts" class="shelfPosts" hidden></div>
+       <div id="emptyPosts" class="shelfEmpty" hidden>
+        <p>这个浏览器还没有保存过投稿。</p>
+        <button type="button" id="writeFirst">写下今夜 <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+       </div>
+       <details id="importReceipt">
+        <summary>找回以前的投稿</summary>
+        <form id="receiptForm">
+         <p id="receiptHelp" class="hint">换了设备或清除了浏览器数据？粘贴投稿成功时保存的投稿码，就能找回那篇故事。</p>
+         <label for="receiptInput">投稿码</label>
+         <input id="receiptInput" type="password" autocomplete="off" spellcheck="false" aria-describedby="receiptHelp receiptFeedback" required placeholder="粘贴投稿码">
+         <button id="restorePost" type="submit" class="gold small">找回投稿</button>
+         <p id="receiptFeedback" class="hint" role="status"></p>
+        </form>
        </details>
       </div>
       <div id="watchedStories" class="nightList" hidden></div>
-      <details id="privacy">
-      <summary>匿名统计<span id="measureState"></span></summary>
-      <p class="hint">为了解有多少人读到第二篇、完成投稿或隔天再来，本站使用独立的浏览器随机码。统计表按天保存摘要和进度，次日结束后在下次访问或查看大盘时只保留汇总。这里不记录 IP、正文或回访凭证。</p>
-      <label><input type="checkbox" id="measureToggle">允许本浏览器参与统计</label>
-      <p class="hint">关闭后不再参与人数统计，阅读、投稿和收藏照常使用。</p>
-     </details>
-     <button type="button" id="guideLink">关于本站</button>
+      <footer class="shelfFooter">
+       <details id="privacy">
+        <summary>匿名统计<span id="measureState"></span></summary>
+        <p class="hint">本站用随机浏览器码统计阅读、投稿和回访。按日记录，次日结束后在下次访问或打开大盘时汇总。统计表不记录 IP、故事正文或投稿码。</p>
+        <label><input type="checkbox" id="measureToggle">允许本浏览器参与统计</label>
+        <p class="hint">关闭统计后，阅读、投稿和收藏照常使用。</p>
+       </details>
+       <button type="button" id="guideLink">关于本站</button>
+      </footer>
     </div>
     <section id="postDetail" hidden>
      <button type="button" id="returnPosts">‹ 我的投稿</button>
      <p id="authorStatus" role="status"></p><p id="authorStory" hidden></p>
-     <details id="backup" hidden><summary>备份回访凭证</summary>
-      <p class="hint">凭证可在其他设备查稿和补写，请自己保管。</p>
-      <input id="backupValue" aria-label="回访凭证" readonly><button type="button" id="backupCopy">复制凭证</button>
+     <details id="backup" hidden><summary>保存投稿码</summary>
+      <p class="hint">换设备时可用投稿码查审核进度、补写后续。请自己保管。</p>
+      <input id="backupValue" aria-label="投稿码" readonly><button type="button" id="backupCopy">复制投稿码</button>
      </details>
      <button id="writeEnding" class="gold small" hidden>补写后来</button>
      <form id="endingForm" hidden><label>后来发生了什么？<textarea id="newEnding" maxlength="300" rows="3" required></textarea></label>
@@ -190,9 +203,9 @@
   </section>
   <section class="pad" id="successView" hidden>
    <h3>今夜已寄出</h3><p id="delivery"></p><p id="savedHint" class="hint"></p>
-   <details id="receiptBox"><summary>备份回访凭证</summary>
-    <p class="hint">可在其他设备查稿和补写，请自己保管。</p>
-    <input readonly id="receiptReady" aria-label="匿名回访凭证"><button type="button" id="copyReceipt">复制凭证</button>
+   <details id="receiptBox"><summary>保存投稿码</summary>
+    <p class="hint">换设备后，在「我的夜晚」里用投稿码找回这篇故事。请自己保管。</p>
+    <input readonly id="receiptReady" aria-label="投稿码"><button type="button" id="copyReceipt">复制投稿码</button>
    </details>
    <div class="actions"><button id="checkReceipt">看我的投稿</button><button type="button" id="supportAfter" data-open-support hidden>请守夜人喝杯咖啡</button><button id="backHome" class="gold small">回到夜景</button></div>
   </section>

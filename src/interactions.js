@@ -273,10 +273,13 @@ function showSaved(favorites){
  const container=$('#savedReceipts'),waiting=$('#watchedStories');
  container.replaceChildren();
  waiting.replaceChildren();
+ const hasPosts=saved.length>0;
+ $('#savedNote').hidden=container.hidden=!hasPosts;
+ $('#emptyPosts').hidden=hasPosts;
  for(const row of saved){
-  container.append(makeButton(row.label,()=>lookup(row.receipt)));
+  const label=typeof row.label==='string'?row.label.replace(/^不显示城市(?=\s*·)/,'未标注城市'):'匿名投稿';
+  container.append(makeButton(label,()=>lookup(row.receipt)));
  }
- if(!saved.length)container.append('这台设备还没有保存投稿。',makeButton('写下今夜',startStory));
  for(const story of library.filter(item=>watches.has(item.id))){
   const label=unreadEnding(story)?'新后续 · ':'';
   waiting.append(listRow(label+story.city+' · '+story.time,story.text,
@@ -286,16 +289,25 @@ function showSaved(favorites){
 }
 let authorReceipt,authorRevision=0;
 const endingDrafts=new Map();
+const importButton=$('#restorePost'),importInput=$('#receiptInput'),importFeedback=$('#receiptFeedback');
+function resetImport(clearInput=true){
+ if(clearInput)importInput.value='';
+ importInput.removeAttribute('aria-invalid');
+ importInput.readOnly=false;
+ importFeedback.textContent='';
+ importButton.disabled=false;
+}
 function resetLookup(){
  if(authorReceipt&&!$('#endingForm').hidden)endingDrafts.set(authorReceipt,$('#newEnding').value);
  authorRevision++;
  clearCheck();
  authorReceipt=null;
  $('#newEnding').value='';
- $('#receiptInput').value=$('#backupValue').value='';
+ resetImport();
+ $('#backupValue').value='';
  $('#authorStory').textContent=$('#authorStatus').textContent='';
  $('#authorStory').hidden=$('#endingForm').hidden=$('#backup').hidden=$('#writeEnding').hidden=true;
- $('#backup').open=$('#importReceipt').open=false;
+ $('#backup').open=$('#importReceipt').open=$('#privacy').open=false;
 }
 function openAuthor(receipt='',favorites=false){
  resetLookup();
@@ -308,7 +320,11 @@ function openAuthor(receipt='',favorites=false){
 $('#myStory').hidden=$('#composeExtras').hidden=false;
 $('#myStory').onclick=()=>openAuthor('',library.some(unreadEnding));
 $('#myPosts').onclick=()=>showSaved(false);
-$('#myWatches').onclick=()=>showSaved(true);
+$('#myWatches').onclick=()=>{
+ if(importButton.disabled){authorRevision++;resetImport(false)}
+ showSaved(true);
+};
+$('#writeFirst').onclick=startStory;
 $('#returnPosts').onclick=()=>openAuthor();
 function renderAuthor(data){
  const {story,ending,lamps}=data;
@@ -319,28 +335,62 @@ function renderAuthor(data){
  $('#writeEnding').hidden=!canWrite;
  $('#endingForm').hidden=true;
  $('#backup').hidden=false;
- $('#backupCopy').textContent='复制凭证';
+ $('#backupCopy').textContent='复制投稿码';
  $('#backupValue').value=authorReceipt;
 }
-async function lookup(receipt){
- resetLookup();
- const revision=authorRevision;
+function showPostDetail(){
  $('#shelf').hidden=true;
  $('#postDetail').hidden=false;
- $('#authorStatus').textContent='正在查询…';
  panel.scrollTop=0;
+ $('#returnPosts').focus({preventScroll:true});
+}
+async function lookup(receipt,fromForm=false){
+ if(fromForm){
+  if(importButton.disabled)return;
+  if(!validSecret(receipt)){
+   importInput.setAttribute('aria-invalid','true');
+   importFeedback.textContent='请粘贴完整的投稿码。';
+   importInput.focus();
+   return;
+  }
+  importInput.removeAttribute('aria-invalid');
+  importButton.disabled=importInput.readOnly=true;
+  importFeedback.textContent='正在找回投稿…';
+ }else{
+  resetLookup();
+  showPostDetail();
+  $('#authorStatus').textContent='正在查询…';
+ }
+ const revision=++authorRevision;
+ const currentLookup=()=>revision===authorRevision&&panel.open&&!$('#authorView').hidden;
  try{
-  if(!validSecret(receipt))throw Error('请粘贴完整的回访凭证。');
   const data=await nightPost('author',{receipt});
-  if(revision!==authorRevision||!panel.open||$('#authorView').hidden)return;
+  if(!currentLookup())return;
   authorReceipt=receipt;
   if(!saved.some(row=>row.receipt===receipt))saveReceipt({...data.story,receipt});
+  if(fromForm){
+   resetImport();
+   $('#importReceipt').open=false;
+   showPostDetail();
+  }
   renderAuthor(data);
- }catch(error){if(revision===authorRevision)$('#authorStatus').textContent=error.message}
+ }catch(error){
+  if(currentLookup()){
+   if(fromForm){
+    importFeedback.textContent=error.message;
+    importInput.focus();
+   }else $('#authorStatus').textContent=error.message;
+  }
+ }finally{
+  if(fromForm&&currentLookup())importButton.disabled=importInput.readOnly=false;
+ }
 }
 $('#receiptForm').onsubmit=event=>{
  event.preventDefault();
- lookup($('#receiptInput').value.trim());
+ lookup(importInput.value.trim().toLowerCase(),true);
+};
+importInput.oninput=()=>{
+ if(!importButton.disabled)resetImport(false);
 };
 $('#writeEnding').onclick=()=>{
  $('#newEnding').value=endingDrafts.get(authorReceipt)||'';
