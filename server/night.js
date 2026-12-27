@@ -29,7 +29,7 @@ export async function question(db,day=chinaDay()){
   const index=Math.floor(Date.parse(day+'T00:00:00Z')/86400000)%prompts.length;
   return {day,prompt:row?.prompt || prompts[index]};
 }
-export async function checkSubmission(env,url,token){
+export async function checkSubmission(env,url,token,action='submit_story'){
   if (!env.TURNSTILE_SECRET || !env.TURNSTILE_SITEKEY) return fail(503,'暂未开放投稿');
   if (!token || typeof token!=='string'||token.length>2048) return fail(403,'请完成验证');
   const response=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{
@@ -38,7 +38,7 @@ export async function checkSubmission(env,url,token){
   });
   if(!response.ok)return fail(503,'验证服务暂不可用');
   const check=await response.json();
-  if(check.success!==true || check.hostname!==url.hostname || check.action!=='submit_story')
+  if(check.success!==true || check.hostname!==url.hostname || check.action!==action)
     return fail(403,'验证已失效，请重新验证');
 }
 export function receiptHash(receipt){return digest('receipt:'+receipt)}

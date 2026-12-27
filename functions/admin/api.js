@@ -1,6 +1,7 @@
 import {createRemoteJWKSet,jwtVerify} from 'jose';
 import {route,send,fail} from '../../server/common.js';
 import {chinaDay,clean,isStory,question} from '../../server/night.js';
+import {shareDashboard} from '../../server/shares.js';
 import {dashboard} from '../../server/audience.js';
 import {checkKey} from '../../server/key.js';
 
@@ -31,10 +32,19 @@ export const onRequest = route(async ({request,env,data,url})=>{
   }
   const db=env.DB;
   if(request.method==='GET'){
+    if(url.searchParams.has('support')){
+      const row=await db.prepare('SELECT 1 AS enabled FROM night_support WHERE singleton=1').bind().first();
+      return send({enabled:!!row});
+    }
     if(url.searchParams.has('stats')){
       const size=url.searchParams.get('stats');
       if(!['7','30'].includes(size))return fail(400,'请选择 7 天或 30 天');
-      return send(await dashboard(db,Number(size)));
+      const report=await dashboard(db,Number(size));
+      try{
+        const shares=await shareDashboard(db,report.today,report.series);
+        report.series.forEach((row,i)=>{row.shares=shares[i].shares});
+      }catch{report.sharesUnavailable=true}
+      return send(report);
     }
     if(url.searchParams.has('day')){
       const day=url.searchParams.get('day');
@@ -70,6 +80,23 @@ export const onRequest = route(async ({request,env,data,url})=>{
     return send({rows:results.slice(0,50),after:results.length>50?results[49].seq:null,
       counts,question:await question(db)});
   }
+  if(url.searchParams.has('support')&&data.action==='support'){
+    if(data.png===null){
+      await db.prepare('DELETE FROM night_support WHERE singleton=1').bind().run();
+      return send({enabled:false});
+    }
+    if(typeof data.png!=='string'||data.png.length>350000||!/^iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(data.png))
+      return fail(400,'请选择有效的 PNG 收款码图片');
+    let header;
+    try{header=atob(data.png.slice(0,40));atob(data.png)}catch{return fail(400,'图片编码无效')}
+    const bytes=new DataView(Uint8Array.from(header,ch=>ch.charCodeAt(0)).buffer);
+    const width=bytes.getUint32(16),height=bytes.getUint32(20);
+    if(bytes.getUint32(12)!==0x49484452||!width||!height||width>768||height>768)
+      return fail(400,'图片尺寸超出范围');
+    await db.prepare(`INSERT INTO night_support(singleton,png) VALUES(1,?)
+      ON CONFLICT(singleton) DO UPDATE SET png=excluded.png`).bind(data.png).run();
+    return send({enabled:true});
+  }
   if(data.action==='question'){
     const day=data.day;
     const prompt=clean(data.prompt,80);
@@ -101,4 +128,4 @@ export const onRequest = route(async ({request,env,data,url})=>{
     await db.prepare('UPDATE stories SET state=?,updated=unixepoch() WHERE id=? AND state=?').bind(to,id,from).run();
   return result.meta.changes===1?send({state:to}):
     fail(409,kind==='endings'?'请刷新状态，确认原稿已公开且没有其他后续在待审或已公开':'状态已更改，请刷新列表');
-});
+},url=>url.searchParams.has('support')?360000:8192);

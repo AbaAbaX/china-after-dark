@@ -154,3 +154,11 @@ main,.filters,#dailySettings{max-width:840px;margin-inline:auto}
 #reportUpdated.stale{color:var(--rose)}
 #kpis .kpiNumber.huge strong{font-size:clamp(15px,3.95vw,23px)}
 @media(max-width:680px){.tick.minor{display:none}}
+
+#shareReport{margin:16px 0}
+#shareKpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.shareMetric{display:grid;gap:4px;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
+.shareMetric span,#shareInsight{font-size:13px;color:var(--muted)}
+.shareMetric strong{font-size:24px;color:var(--gold);font-variant-numeric:tabular-nums}
+#shareInsight{margin:10px 0 0}
+@media(max-width:540px){#shareKpis{grid-template-columns:repeat(2,minmax(0,1fr))}}

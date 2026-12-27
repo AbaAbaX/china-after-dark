@@ -56,6 +56,7 @@
    <button id="today" hidden aria-haspopup="dialog"><span>今夜一问</span><span id="todayPrompt"></span><svg><use href="#arrow"/></svg></button>
  </div>
  <span id="sample">样稿 · 故事均为虚构</span>
+ <button id="giftEntry" type="button" hidden><svg><use href="#lantern"/></svg>送你一扇窗</button>
  <div id="progress" aria-live="polite"><div aria-hidden="true"></div><span></span></div>
 </main>
 <dialog id="atlas" aria-labelledby="atlasTitle">
@@ -89,6 +90,8 @@
      <div id="moreActions" hidden>
       <button type="button" id="watch" hidden><svg><use href="#mark"/></svg><span>收藏</span></button>
       <button type="button" id="postcard"><svg><use href="#down"/></svg>保存明信片</button>
+      <button type="button" id="giftFromStory" hidden>送你一扇窗</button>
+      <button type="button" data-open-support hidden>请守夜人喝杯咖啡</button>
       <button type="button" id="same" hidden>平行夜晚 ↗</button>
      </div>
      <small id="roomTopic" hidden></small>
@@ -187,7 +190,7 @@
     <p class="hint">可在其他设备查稿和补写，请自己保管。</p>
     <input readonly id="receiptReady" aria-label="匿名回访凭证"><button type="button" id="copyReceipt">复制凭证</button>
    </details>
-   <div class="actions"><button id="checkReceipt">看我的投稿</button><button id="backHome" class="gold small">回到夜景</button></div>
+   <div class="actions"><button id="checkReceipt">看我的投稿</button><button type="button" id="supportAfter" data-open-support hidden>请守夜人喝杯咖啡</button><button id="backHome" class="gold small">回到夜景</button></div>
   </section>
   <section class="pad" id="guide" hidden>
     <h3>关于中国不眠之夜</h3>
@@ -195,10 +198,11 @@
     <p>点「城市漫游」选择一座城，也可以直接点故事里的城市名。下一扇窗优先给你看本城未读的故事。如果本城只有一篇，读完可点另一座城的名字继续读。点开「•••」也能遇见相近时刻的「平行夜晚」。</p>
     <p>城市由你选择，网站不会请求定位。也可以选择「不显示城市」。请别写下真实住址或联系方式。</p>
     <p class="hint">本地样稿的故事均为虚构。探访记录只保存在这台设备上。</p>
-    <div class="actions"><button id="begin" class="gold small">去敲窗<svg><use href="#arrow"/></svg></button><a id="repo" hidden target="_blank" rel="noopener">GitHub ↗</a></div>
+    <div class="actions"><button type="button" data-open-support hidden>请守夜人喝杯咖啡</button><button id="begin" class="gold small">去敲窗<svg><use href="#arrow"/></svg></button><a id="repo" hidden target="_blank" rel="noopener">GitHub ↗</a></div>
   </section>
  </div>
 </dialog>
+<!-- P0 DIALOGS -->
 <script id="data" type="application/json">/* ROOMS */</script>
 <script>
 'use strict';

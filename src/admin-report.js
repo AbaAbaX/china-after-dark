@@ -1,7 +1,7 @@
 // The report consumes only aggregate counts. No browser or story identifiers
 // are present in its response, chart, table or downloadable file.
 let report=null,selectedDay='',rangeDays=7,updatedLocally=0;
-const seriesNames={active:'日活访客',continued:'读到第二篇',submitted:'完成投稿',returning:'次日回访'};
+const seriesNames={active:'日活访客',continued:'读到第二篇',submitted:'完成投稿',returning:'次日回访',shareOpened:'收件来访',shareNew:'首次来访'};
 const icons={
  active:'M4 21V6h12v15M8 6V3h5v3M2 21h20M16 10h4v11M8 10h.5m3.5 0h.5M8 14h.5m3.5 0h.5M9 21v-3h2v3',
  continued:'M12 6C9 4 6 4 2 4v14c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2v14',
@@ -60,6 +60,7 @@ function renderOverview(){
  $('#reportDate').textContent=row.day.replaceAll('-','.');
  $('#reportNow').hidden=current;
  $('#kpis').replaceChildren();
+ renderShareOverview(row);
  const change=row.active-row.previous;
  kpi('active',row.active,row.previous==null?'':(change>0?'+':'')+number(change),row.previous==null?'统计首日':current?'较昨日':'较上一日');
  kpi('continued',row.continued,row.readers?rate(row.continued,row.readers):'',row.readers?'共 '+unit(row.readers)+'阅读':'暂无阅读');
@@ -71,6 +72,18 @@ function renderOverview(){
  $('#readInsight').textContent=row.readers?
   '有 '+rate(row.continued,row.readers)+' 的读者打开了另一篇故事。':'打开两篇不同的公开故事才计为连读。';
  $('#writeInsight').textContent='当天实收 '+unit(row.received,' 篇')+'原稿，含未参与统计的投稿。';
+}
+const shareFields=[['生成赠送窗','created'],['执行分享','shared'],['收件来访','opened'],['首次来访','newcomer']];
+function renderShareOverview(row){
+ const box=$('#shareKpis');
+ box.replaceChildren();
+ for(const [label,key] of shareFields){
+  const card=appendText(box,'div','','shareMetric');
+  appendText(card,'span',label);
+  appendText(card,'strong',number(row.shares?.[key]));
+ }
+ $('#shareInsight').textContent=report.sharesUnavailable?'分享统计暂不可用，请稍后刷新。':
+  row.shares?'按浏览器去重。分享操作与收件来访可发生在不同日期。':'该日暂无分享统计记录。';
 }
 function axisTop(n){
  const base=10**Math.floor(Math.log10(Math.max(1,n)));
@@ -140,7 +153,8 @@ function selectDay(day){
 const fields=[
  ['日期',r=>r.day],['日活',r=>r.active],['读者',r=>r.readers],['第二篇',r=>r.continued],['连读率',r=>rate(r.continued,r.readers)],
  ['动笔',r=>r.writers],['预览',r=>r.previews],['投稿人数',r=>r.submitted],['完成率',r=>rate(r.submitted,r.writers)],
- ['实收篇数',r=>r.received],['上日活跃',r=>r.previous],['次日回访',r=>r.returning],['回访率',r=>rate(r.returning,r.previous)]
+ ['实收篇数',r=>r.received],['上日活跃',r=>r.previous],['次日回访',r=>r.returning],['回访率',r=>rate(r.returning,r.previous)],
+ ...shareFields.map(([label,key])=>[label,r=>r.shares?.[key]])
 ];
 function drawTable(){
  const head=$('#dailyHeader'),body=$('#dailyRows');
@@ -176,7 +190,7 @@ $('#downloadStats').onclick=()=>{
 function clearReport(){
  report=null;selectedDay='';
  $('#reportBody').hidden=true;
- for(const id of ['kpis','trendPlot','readPath','writePath','dailyRows','coverage','reportDate','reportUpdated','pointNote','rangeNote','readInsight','writeInsight'])$('#'+id).replaceChildren();
+ for(const id of ['kpis','trendPlot','readPath','writePath','dailyRows','coverage','reportDate','reportUpdated','pointNote','rangeNote','readInsight','writeInsight','shareKpis','shareInsight'])$('#'+id).replaceChildren();
  $('#reportNow').hidden=true;
  $('#definitions').open=false;
 }
@@ -192,6 +206,10 @@ async function loadReport(days=rangeDays){
   unlock(data.counts,data.today);
   if(!report||selectedDay===report.today||!data.series.some(r=>r.day===selectedDay&&r.measured))selectedDay=data.today;
   rangeDays=days;
+  for(const row of data.series){
+   row.shareOpened=row.shares?.opened;
+   row.shareNew=row.shares?.newcomer;
+  }
   report=data;
   updatedLocally=Date.now();
   for(const button of document.querySelectorAll('[data-days]'))button.setAttribute('aria-pressed',String(+button.dataset.days===days));

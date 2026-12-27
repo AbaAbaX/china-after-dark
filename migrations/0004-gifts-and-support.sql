@@ -1,0 +1,32 @@
+CREATE TABLE IF NOT EXISTS night_support (
+  singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+  png TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS night_gifts (
+  id TEXT PRIMARY KEY,
+  owner TEXT NOT NULL,
+  body TEXT NOT NULL,
+  city_id TEXT NOT NULL,
+  scene INTEGER NOT NULL CHECK(scene BETWEEN 0 AND 8),
+  expires INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS night_gifts_expiry ON night_gifts(expires);
+
+CREATE TABLE IF NOT EXISTS night_share_activity (
+  day TEXT NOT NULL,
+  visitor TEXT NOT NULL,
+  created INTEGER NOT NULL DEFAULT 0,
+  shared INTEGER NOT NULL DEFAULT 0,
+  opened INTEGER NOT NULL DEFAULT 0,
+  newcomer INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY(day, visitor)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS night_share_totals (
+  day TEXT PRIMARY KEY,
+  created INTEGER NOT NULL DEFAULT 0,
+  shared INTEGER NOT NULL DEFAULT 0,
+  opened INTEGER NOT NULL DEFAULT 0,
+  newcomer INTEGER NOT NULL DEFAULT 0
+);

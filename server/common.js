@@ -7,7 +7,7 @@ export function send(data, status = 200) {
 export const fail = (status, error) => send({error}, status);
 
 // Only handle requests on the intended deployment. Preview domains must be configured separately.
-export function route(fn) {
+export function route(fn, limit=()=>8192) {
   return async ctx => {
     const {request,env}=ctx;
     const url = new URL(request.url);
@@ -19,6 +19,7 @@ export function route(fn) {
       if (request.headers.get('Origin') !== url.origin) return fail(403,'请求来源无效');
       if (request.headers.get('Content-Type')?.split(';')[0] !== 'application/json')
         return fail(415,'请发送 JSON');
+      const max=limit(url);
       const reader = request.body?.getReader();
       if (!reader) return fail(400,'缺少内容');
       try {
@@ -28,7 +29,7 @@ export function route(fn) {
           const {value,done} = await reader.read();
           if (done) break;
           total += value.byteLength;
-          if (total > 8192) { await reader.cancel(); return fail(413,'内容过长') }
+          if (total > max) { await reader.cancel(); return fail(413,'内容过长') }
           raw += decoder.decode(value,{stream:true});
         }
         data = JSON.parse(raw + decoder.decode());

@@ -42,7 +42,7 @@
 ## 在 Cloudflare 上配置正式站
 
 1. 将仓库根目录连接到 [Cloudflare Pages 的 Git 集成](https://developers.cloudflare.com/pages/get-started/git-integration/)。保留 `functions/`、`server/`、`src/`、`rooms/`、`cities.js` 和构建文件。使用 Node.js 24，保持安装依赖开启。构建命令填 `node build.mjs --live`，输出目录填 `dist`。单独上传静态目录不会提供投稿接口。参阅 [Pages Functions 路由](https://developers.cloudflare.com/pages/functions/routing/)。
-2. 在 Cloudflare 中创建 D1 数据库，在数据库控制台依次执行 `schema.sql`、`migrations/0002-night-interactions.sql` 和 `migrations/0003-audience.sql`。已有数据库只需在发布前执行尚未应用的迁移。迁移新增互动、统计相关表及索引，保留旧故事与审核状态。在 Pages 项目的设置中为生产环境添加名称为 `DB` 的 [D1 绑定](https://developers.cloudflare.com/pages/functions/bindings/)。预览部署应使用单独的库和凭证，或不绑定资源。
+2. 在 Cloudflare 中创建 D1 数据库，在数据库控制台依次执行 `schema.sql`、`migrations/0002-night-interactions.sql` 、`migrations/0003-audience.sql` 和 `migrations/0004-gifts-and-support.sql`。已有数据库只需在发布前执行尚未应用的迁移。迁移新增互动、统计相关表及索引，保留旧故事与审核状态。在 Pages 项目的设置中为生产环境添加名称为 `DB` 的 [D1 绑定](https://developers.cloudflare.com/pages/functions/bindings/)。预览部署应使用单独的库和凭证，或不绑定资源。
 3. 配置正式域名，创建 [Turnstile 组件](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/)，把正式主机名加入允许列表。在下表对应的运行时变量中填写公开站点密钥和私密的服务端密钥。[服务端验证](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)还会检查主机名和动作。
 4. 选择下面的一种管理方式。未配置时，管理接口拒绝所有访问。
    - 单人审核可在本地运行 `node admin-key.mjs ../admin.key.txt`。这个命令把随机密钥写到仓库外的文件，终端只输出 SHA-256 摘要。将摘要设为 `ADMIN_TOKEN_SHA256`，登录时在正式域名的 `/admin/` 输入文件里的原始密钥。请妥善保管文件，任何持有者都有审核权。退出或刷新后需重新登录。要更换密钥，生成新文件，替换线上摘要并重新部署。
@@ -89,3 +89,9 @@ node build.mjs --live
 - `rooms/` 仅存放离线示例。
 
 代码和示例采用 [MIT 许可证](LICENSE)。城市索引基于 [Vant Area Data](https://github.com/youzan/vant/tree/main/packages/vant-area-data) 的 `@vant/area-data` 2.2.0，做了地点筛选、简称整理与拼音索引。保留[上游许可](LICENSE-vant)。新增的访客故事不随源代码分发。
+
+### 赠送窗与赞赏
+
+「送你一扇窗」免费生成 24 小时有效的链接。拿到链接的人可以看留言，留言不会出现在全国或城市故事列表中。赠送者可以在生成链接的浏览器里打开链接并提前熄灯。创建赠送窗使用现有 Turnstile 站点，独立验证 `create_gift` 场景。
+
+在审核后台的「赞赏设置」上传自己的收款码并保存，即可开启赞赏入口。移除图片会关闭入口。网站通过图片展示收款方提供的二维码。大盘的「分享效果」统计按日去重的赠送者、分享操作、收件来访和估算的首次来访，支持 7 天、30 天及 CSV 导出。

@@ -1,6 +1,7 @@
 // An independent random browser key. No IP, city, article text or author
 // receipt is required for the daily counters. A disabled store opts out.
 const meterStore='night-stats-v1';
+const hadMeterBefore=localRead(meterStore,null)!==null;
 const privacySignal=navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||window.doNotTrack==='1';
 let meterKey='',meterDay='',storeBlocked=false;
 const eventsSent=new Set();

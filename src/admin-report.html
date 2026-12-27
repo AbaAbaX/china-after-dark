@@ -19,6 +19,8 @@
      <option value="continued">读到第二篇</option>
      <option value="submitted">完成投稿</option>
      <option value="returning">次日回访</option>
+     <option value="shareOpened">收件来访</option>
+     <option value="shareNew">首次来访</option>
     </select></h3>
     <div class="period" role="group" aria-label="统计范围">
      <button type="button" data-days="7" aria-pressed="true">近 7 天</button>
@@ -38,6 +40,11 @@
     <p id="writeInsight"></p>
    </section>
   </div>
+  <section class="reportBlock" id="shareReport">
+   <h3>送你一扇窗 · 分享效果</h3>
+   <div id="shareKpis"></div>
+   <p id="shareInsight"></p>
+  </section>
   <div class="dailyLine">
     <h3>每日明细</h3><button type="button" id="downloadStats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>导出 CSV</button>
   </div>
@@ -51,6 +58,7 @@
     <dt>读到第二篇</dt><dd>当天打开至少两篇不同公开故事的人数，除以当天打开过故事的人数。全国、各城、收藏与问题页合并去重。打开不代表读完。自己的预览不算阅读。</dd>
     <dt>完成投稿</dt><dd>当天成功送审原稿的人数，除以当天输入过有效正文的人数。预览包含动笔，成功送审也计入前两步。跨日按各步发生日计。实收篇数按服务端收稿时间统计，含未参与统计的原稿和启用统计当日早些时候收到的原稿，排除补写后续。</dd>
     <dt>次日回访</dt><dd>统计上一个自然日活跃、所选日期再次到访的浏览器，占上一日全部日活访客的比例。不限首次来访。今天仍在累计，首日和基数为零时不计算比例。</dd>
+    <dt>分享效果</dt><dd>生成、成功复制或调用系统分享、收到链接后打开、首次来访分别按浏览器和北京时间日去重，可发生在不同日期。首次来访按本机是否已有统计记录估算。清除数据会影响估算；禁止统计的浏览器和本机打开自己生成的窗不计入收件来访。</dd>
     <dt>数据范围</dt><dd id="coverage"></dd>
    </dl>
   </details>

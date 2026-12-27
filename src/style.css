@@ -414,3 +414,25 @@ summary:hover,summary:focus-visible,details[open]>summary{color:var(--gold)}
  #next{padding-inline:11px;font-size:14px}
  #next span{max-width:9em}
 }
+
+#giftEntry{position:absolute;right:clamp(15px,4vw,65px);bottom:clamp(37px,7vh,78px);display:flex;gap:7px;align-items:center;min-height:44px;padding:0 12px;border:1px solid #e9bc6875;border-radius:7px;background:#141830ed;color:#ffdf9e;font-size:13px;z-index:3}
+#giftEntry svg{width:16px;height:16px}
+#giftEntry:hover{border-color:var(--gold)}
+#giftDialog,#supportDialog{overscroll-behavior:contain}
+.featureClose{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#12162dee;color:#faf1db;z-index:1}
+.featureClose svg{width:18px;height:18px}
+.giftPicture{background:#0e1025;padding:15px 20% 0}
+.giftPicture canvas{display:block;width:100%;image-rendering:pixelated;aspect-ratio:60/44;border:4px solid #3e3b5a}
+#giftDialog h3,#supportDialog h3{font-size:24px;line-height:1.35;margin-bottom:14px}
+#giftDialog label{display:block;color:#eee6f2;font-size:13px}
+#giftDialog select,#giftDialog textarea,#giftLink{display:block;width:100%;margin:5px 0 12px;padding:7px 9px;background:#10132d;color:#f9ebdc;border:1px solid #656284;border-radius:5px;font:inherit;min-height:38px}
+.giftFields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.giftActions{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0;font-size:13px}
+.giftActions button{min-height:40px}
+#giftCheck:empty{display:none}
+#giftCheck,#giftStatus:not(:empty),#supportStatus{margin:12px 0}
+#giftStatus button{margin-left:10px;text-decoration:underline}
+#giftMessage{white-space:pre-wrap;overflow-wrap:anywhere;font:19px/1.8 "Songti SC",serif}
+#supportQr{display:block;width:min(208px,100%);height:auto;max-height:260px;object-fit:contain;margin:15px auto 10px;border-radius:7px}
+[data-open-support]{min-height:40px}
+@media(max-width:740px){#giftEntry{bottom:34px;right:12px}}
