@@ -219,9 +219,9 @@ $('#postcard').onclick=()=>{
  }
  g.fillText(line,60,y);
  g.translate(0,extra);r(60,1158,780,2,'#48425b');r(60,1201,15,15,'#ffda93');r(80,1201,15,15,'#ffda93');r(60,1221,15,15,'#ffda93');r(80,1221,15,15,'#ffda93');
- g.fillStyle='#ffda93';g.font='bold 30px sans-serif';g.fillText('中国不眠之夜',115,1230);
+ g.fillStyle='#ffda93';g.font='bold 30px sans-serif';g.fillText('不眠之夜',115,1230);
  g.textAlign='right';g.font='28px "Songti SC",serif';g.fillText('这么晚了，谁还醒着？',840,1230);
- c.toBlob(blob=>{if(blob)download(blob,'中国不眠之夜-'+item.time.replace(':','')+'.png')});
+ c.toBlob(blob=>{if(blob)download(blob,'不眠之夜-'+item.time.replace(':','')+'.png')});
 };
 if(model.repo)for(const id of ['#repo']){$(id).hidden=false;$(id).href=model.repo}
 $('#weather').onclick=()=>{
