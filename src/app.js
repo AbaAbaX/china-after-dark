@@ -8,7 +8,8 @@ const num=i=>String(3-Math.floor(position(i)/3))+'0'+(position(i)%3+1);
 const address=i=>(blocks>1?(Math.floor(i/9)+1)+' 栋 · ':'')+num(i)+' 室';
 function updateVisits(){
  const visited=rooms.filter(x=>seen.has(x.id)).length;
- if(rooms.length)$('#random span').textContent=visited&&visited<rooms.length?'继续敲窗':'随机敲窗';
+ const readLabel=model.live?'敲窗读故事':'随机敲窗';
+ $('#random span').textContent=!rooms.length?'点亮第一扇窗':visited&&visited<rooms.length?'继续敲窗':readLabel;
  $('#progress span').textContent=visited===rooms.length?'已看完全部 '+rooms.length+' 扇窗':'已探访 '+visited+' / '+rooms.length;
  $('#progress div').replaceChildren();
  for(let j=0;j<windows.children.length;j++){

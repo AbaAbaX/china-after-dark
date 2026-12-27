@@ -13,6 +13,7 @@
 <svg width="0" height="0" class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
  <symbol id="moon" viewBox="0 0 24 24"><path d="M20.8 14A9 9 0 0 1 10 3.2a9 9 0 1 0 10.8 10.8Z"/><path d="M17 3v6m-3-3h6"/></symbol>
  <symbol id="lantern" viewBox="0 0 24 24"><path d="M7 6h10l3 5-2 7H6l-2-7zm4 12v3m2-3v3M9 3h6M12 3v3m-2 1-1 4 1 6m4-10 1 4-1 6"/></symbol>
+ <symbol id="coffee" viewBox="0 0 24 24"><path d="M4 9h13v4a6.5 6.5 0 0 1-13 0V9Zm13 1h2a2 2 0 0 1 0 4h-2M3 21h17M8 6V3m5 3V3"/></symbol>
  <symbol id="mark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-5-6 5z"/></symbol>
  <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
  <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
@@ -53,10 +54,13 @@
    <button class="gold" id="random"><svg viewBox="0 0 22 22" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" stroke="none" d="M4 1h14v2h2v2h1v12h-1v2h-2v2H4v-2H2v-2H1V5h1V3h2zm1 4v3h3V5zm9 0v3h3V5zm-4.5 4.5v3h3v-3zM5 14v3h3v-3zm9 0v3h3v-3z"/></svg><span>随机敲窗</span></button>
     <button id="travel">城市漫游<svg><use href="#arrow"/></svg></button>
    </div>
+   <div class="homeExtras">
+    <button id="giftEntry" type="button" hidden><svg aria-hidden="true"><use href="#lantern"/></svg>送一扇窗给朋友</button>
+    <button id="homeSupport" type="button" data-open-support hidden><svg aria-hidden="true"><use href="#coffee"/></svg>请守夜人喝杯咖啡</button>
+   </div>
    <button id="today" hidden aria-haspopup="dialog"><span>今夜一问</span><span id="todayPrompt"></span><svg><use href="#arrow"/></svg></button>
  </div>
  <span id="sample">样稿 · 故事均为虚构</span>
- <button id="giftEntry" type="button" hidden><svg><use href="#lantern"/></svg>送你一扇窗</button>
  <div id="progress" aria-live="polite"><div aria-hidden="true"></div><span></span></div>
 </main>
 <dialog id="atlas" aria-labelledby="atlasTitle">

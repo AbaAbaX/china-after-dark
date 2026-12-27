@@ -110,10 +110,9 @@ function loadCity(city){
  $('#titleLine').style.fontSize=city&&name.length>3?Math.min(.94,4.15/(name.length+1))+'em':'';
  $('h1 em').textContent=city?'不眠之夜':'谁还醒着？';
  $('#count').textContent=city?(empty?'等待第一扇窗':rooms.length+' 扇窗亮着'):litCities.length+' 座城市 · '+rooms.length+' 扇窗';
- const lines=empty?['今晚的第一扇窗，','等你来点亮。']:
+ const lines=empty?(model.live?['写下今晚的一句话，','点亮这里的第一扇窗。']:['今晚的第一扇窗，','等你来点亮。']):
   featured[name]?.slice(3)||['点开一扇亮着的窗，',city?'读一段这座城的深夜故事。':'读一个陌生人还没睡的理由。'];
  $('#tagline').replaceChildren(lines[0],document.createElement('br'),lines[1]);
- $('#random span').textContent=empty?'点亮第一扇窗':'随机敲窗';
  $('#random svg').style.display=empty?'none':'';
  $('#vacant').hidden=!empty;
  $('#progress').hidden=empty;
