@@ -35,6 +35,7 @@ async function loadLibrary(silent=false){
   if(silent&&previousBlock&&previousBlock<blocks)showBlock(previousBlock);
   showToday(question);
   liveStatus.hidden=true;
+  $('#nightWrite').hidden=false;
   $('#world').inert=false;
   loadedAt=Date.now();
   measure('visit');
@@ -155,3 +156,13 @@ function bindCopy(button,input){
 }
 bindCopy($('#copyReceipt'),$('#receiptReady'));
 bindCopy($('#backupCopy'),$('#backupValue'));
+
+$('#nightWrite').onclick=startStory;
+$('#nightGuide nav').addEventListener('click',event=>{
+ const link=event.target.closest('a');
+ if(!link||!loadedAt||event.button||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+ event.preventDefault();
+ navigate(byCity.get(link.pathname.split('/')[2])||null);
+ window.scrollTo(0,0);
+ $('#random').focus({preventScroll:true});
+});

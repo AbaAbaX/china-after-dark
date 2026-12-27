@@ -1,9 +1,10 @@
-import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
 const read = path => readFileSync(path,'utf8');
 import cities from './cities.js';
+import {pages,renderPage,searchFiles} from './search-pages.mjs';
 const cityIds = new Map(cities.map(([id,name])=>[name,id]));
 const files = readdirSync('rooms',{withFileTypes:true})
   .filter(f=>f.name.endsWith('.json') && f.isFile()).map(f=>f.name).sort();
@@ -22,7 +23,8 @@ const repo=process.env.REPO_URL ?? 'https://github.com/AbaAbaX/china-after-dark'
 if(repo && !/^https:\/\/github\.com\/[a-zA-Z0-9-]+\/[a-zA-Z0-9_.-]+\/?$/.test(repo)) throw Error('请提供有效的 GitHub 项目网址');
 const live=process.argv.includes('--live');
 const outDir=live?'dist':'demo';
-const data=JSON.stringify({repo,rooms:live?[]:rooms,cities,live}).replaceAll('<','\\u003c');
+const origin=process.env.SITE_ORIGIN || 'https://china-after-dark.pages.dev';
+const data=JSON.stringify({repo,rooms:live?[]:rooms,cities,live,pages:live?pages:undefined}).replaceAll('<','\\u003c');
 let html=read('src/index.html').replace('<head>',()=>'<head>\n<!-- @vant/area-data 2.2.0\n'+read('LICENSE-vant')+'\n-->')
   .replace('/* CSS */',()=>read('src/style.css'))
   .replace('/* ART */',()=>read('src/art.js'))
@@ -47,6 +49,13 @@ if(live){
     .replace('预览我的窗户','预览我的故事')
     .replace('探访记录只保存在这台设备上。','已读和收藏只保存在本机。可在「我的夜晚」中关闭匿名统计。')
     .replace('/* LIVE */',()=>read('src/live.js')+'\n'+read('src/interactions.js')+'\n'+read('src/draft.js')+'\n'+read('src/audience.js')+'\n'+read('src/gifts.js')+'\n$("#world").inert=true;loadLibrary();');
+  for(const [file,contents] of Object.entries(searchFiles(origin)))writeFileSync('dist/'+file,contents);
+  for(const file of ['icon.svg','404.html','night.png'])copyFileSync('src/'+file,'dist/'+file);
+  for(const page of pages){
+    const dir='dist'+page.path;
+    mkdirSync(dir,{recursive:true});
+    writeFileSync(dir+'index.html',renderPage(html,page,origin));
+  }
   mkdirSync('dist/admin',{recursive:true});
   writeFileSync('dist/_headers',read('src/_headers'));
   writeFileSync('dist/admin/index.html',read('src/admin.html')
@@ -54,6 +63,7 @@ if(live){
     .replace('<!-- REPORT MARKUP -->',()=>read('src/admin-report.html'))
     .replace('/* REPORT JS */',()=>read('src/admin-report.js')+'\n'+read('src/admin-support.js'))
     .replace('/* NAMES */',()=>JSON.stringify(cities.map(([id,name])=>[id,name]))));
+}else{
+  writeFileSync('demo/index.html',html.replace('<!-- NIGHT GUIDE -->',''));
 }
-writeFileSync(outDir+'/index.html',html);
-console.log('Built '+outDir+'/index.html · '+(live?'Cloudflare':rooms.length+' demo windows'));
+console.log('Built '+outDir+'/index.html · '+(live?pages.length+' public pages':rooms.length+' demo windows'));

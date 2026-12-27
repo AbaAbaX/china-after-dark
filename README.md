@@ -1,6 +1,6 @@
 # 中国不眠之夜 · China After Dark
 
-今晚，去哪座城？从全国夜景出发，点进一座城市，敲一扇亮着的窗。
+[打开中国不眠之夜，敲窗读故事](https://china-after-dark.pages.dev/) · [杭州的夜](https://china-after-dark.pages.dev/city/330100/) · [上海的夜](https://china-after-dark.pages.dev/city/310100/)
 
 一个使用原生 Canvas 绘制的像素夜景故事网站。访客可以匿名投稿，在相近的时刻遇见另一座城，或把喜欢的夜晚存成明信片。每一扇公开的窗都经过人工审核。
 
@@ -10,7 +10,7 @@
 
 ## 玩法与范围
 
-- 点「城市漫游」或「换座城」，按中文、全拼、首字母搜索，也可按地区浏览。城市地址可以直接收藏，例如 `#city/310100` 进入上海。
+- 点「城市漫游」或「换座城」，按中文、全拼、首字母搜索，也可按地区浏览。城市地址可以直接收藏，例如 `/city/310100/` 进入上海。已收藏的 `#city/310100` 链接仍可使用。
 - 在全国夜景中打开一扇窗，点故事里的城市名即可进入当地。选定城市后，随机敲窗、下一扇窗和进度都限定在本城。优先看未读，只有一篇时会明确提示去另一座城或全国页继续。通过故事 ID 记录阅读进度，从全国和本城打开同一篇只计一次。
 - 「平行夜晚」会有意切换城市，按一天内的时刻寻找其他城市的故事，考虑跨零点的时差，优先避免来回跳转。这里比较的是作者填写的时间，不表示双方同时在线。
 - 没有公开故事的城市会邀请访客点亮第一扇窗。写作时可更换城市或不标注城市。页面不请求设备定位。保存明信片和下载草稿只在本机完成。
@@ -39,9 +39,15 @@
 
 离线样稿不联网，也不能把草稿发到正式站。正式版没有预置故事，首次部署看到空楼是正常的。请勿把用户投稿或任何密钥提交到 GitHub。
 
+## 城市导读与搜索
+
+正式构建会生成全国首页、各城市的独立 HTML、`robots.txt`、`sitemap.xml` 和 404 页。城市导读支持关闭 JavaScript 后阅读，敲窗和投稿仍需开启 JavaScript。修改 `search-pages.mjs` 中的城市导读即可同步更新城市入口、页面标题、摘要与站点地图。暂时没有导读的城市仍可在「城市漫游」中访问。
+
+导读是单独撰写的内容。不要把用户投稿复制到导读里。站点地图只列公开页面，不含投稿码、礼物地址、接口或后台。自行部署时，在生产环境的构建变量和 Functions 运行环境中都设置 `SITE_ORIGIN`，让规范网址和分享图使用自己的域名。默认构建域名为 `https://china-after-dark.pages.dev`。
+
 ## 在 Cloudflare 上配置正式站
 
-1. 将仓库根目录连接到 [Cloudflare Pages 的 Git 集成](https://developers.cloudflare.com/pages/get-started/git-integration/)。保留 `functions/`、`server/`、`src/`、`rooms/`、`cities.js` 和构建文件。使用 Node.js 24，保持安装依赖开启。构建命令填 `node build.mjs --live`，输出目录填 `dist`。单独上传静态目录不会提供投稿接口。参阅 [Pages Functions 路由](https://developers.cloudflare.com/pages/functions/routing/)。
+1. 将仓库根目录连接到 [Cloudflare Pages 的 Git 集成](https://developers.cloudflare.com/pages/get-started/git-integration/)。保留 `search-pages.mjs`、`functions/`、`server/`、`src/`、`rooms/`、`cities.js` 和构建文件。使用 Node.js 24，保持安装依赖开启。构建命令填 `node build.mjs --live`，输出目录填 `dist`。单独上传静态目录不会提供投稿接口。参阅 [Pages Functions 路由](https://developers.cloudflare.com/pages/functions/routing/)。
 2. 在 Cloudflare 中创建 D1 数据库，在数据库控制台依次执行 `schema.sql`、`migrations/0002-night-interactions.sql` 、`migrations/0003-audience.sql` 和 `migrations/0004-gifts-and-support.sql`。已有数据库只需在发布前执行尚未应用的迁移。迁移新增互动、统计相关表及索引，保留旧故事与审核状态。在 Pages 项目的设置中为生产环境添加名称为 `DB` 的 [D1 绑定](https://developers.cloudflare.com/pages/functions/bindings/)。预览部署应使用单独的库和凭证，或不绑定资源。
 3. 配置正式域名，创建 [Turnstile 组件](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/)，把正式主机名加入允许列表。在下表对应的运行时变量中填写公开站点密钥和私密的服务端密钥。[服务端验证](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)还会检查主机名和动作。
 4. 选择下面的一种管理方式。未配置时，管理接口拒绝所有访问。

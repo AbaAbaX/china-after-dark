@@ -184,7 +184,7 @@ async function openGiftRoute(){
 }
 function removeGiftRoute(){
  if(!giftId())return;
- history.replaceState(null,'',activeCity?'#city/'+activeCity.id:'#all');
+ history.replaceState(null,'',cityRoute(activeCity));
  lastGiftRoute=null;
 }
 $('#giftSend').onclick=()=>{
@@ -196,7 +196,7 @@ $('#giftCityVisit').onclick=()=>{
  const city=receivedGift?.city;
  if(loadedAt){removeGiftRoute();giftDialog.close();navigate(city||null)}
  else if(city){
-  history.replaceState(null,'','#city/'+city.id);
+  history.replaceState(null,'',cityRoute(city));
   location.reload();
  }
 };

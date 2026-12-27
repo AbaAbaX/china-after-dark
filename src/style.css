@@ -468,3 +468,23 @@ summary:hover,summary:focus-visible,details[open]>summary{color:var(--gold)}
  .homeExtras{margin-top:9px}
  #today{margin-top:0}
 }
+
+/* A quiet reading area below the interactive skyline. */
+#nightGuide,.noScript{width:min(87.8%,1090px);margin:auto;line-height:1.9;color:#c0c7e1;font-size:15px}
+#nightGuide{display:grid;grid-template-columns:1.13fr 1fr;gap:9%;padding:clamp(44px,7vw,92px) 0 calc(58px + env(safe-area-inset-bottom))}
+#nightLabel,.noScript{font-size:14px;color:var(--gold);letter-spacing:.1em}
+.noScript{padding-top:40px}
+#nightLabel:before{content:"";display:inline-block;margin-right:10px;width:14px;height:14px;vertical-align:-1px;background:linear-gradient(#0b1026,#0b1026) center/2px 100% no-repeat,linear-gradient(#0b1026,#0b1026) center/100% 2px no-repeat,var(--gold);box-shadow:0 0 16px #ffa45255}
+#nightTitle,#nightGuide h3{color:var(--cream);font:600 clamp(22px,2vw,28px)/1.5 var(--serif);letter-spacing:.06em}
+#nightTitle{margin:12px 0 16px}
+#nightPrompt{margin-top:12px}
+#nightWrite{min-height:44px;margin-top:8px;color:var(--gold)}
+#nightGuide h3{font-size:18px;margin-bottom:18px}
+#nightGuide nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:15px}
+#nightGuide a{display:grid;place-content:center;min-height:45px;border-radius:6px;border:1px solid #b5bfe425;text-decoration:none;color:#d7d9ee}
+#nightGuide a:is([aria-current],:hover){color:var(--gold);border-color:#ffda9366;background:#ffd9910e}
+@media(max-width:830px){
+ #nightGuide{grid-template-columns:1fr;max-width:540px;gap:28px;font-size:14px}
+ #nightGuide nav{gap:6px;font-size:14px}
+ #nightTitle{margin:10px 0}
+}

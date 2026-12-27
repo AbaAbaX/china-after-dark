@@ -91,9 +91,37 @@ search.onkeydown=e=>{
   e.preventDefault();$('#results button')?.click();
  }
 };
+const cityPages=new Map(model.pages?.map(page=>[page.id,page]));
+function cityRoute(city){
+ const hash=city?'#city/'+city.id:'#all';
+ return model.live?cityPages.get(city?.id)?.path||'/'+hash:hash;
+}
+function updatePage(city){
+ const title=city?city.name+'的不眠之夜 · 中国不眠之夜':'中国不眠之夜 · 今晚，谁还醒着？';
+ if(!model.live){document.title=title;return}
+ const guide=cityPages.get(city?.id),page=guide||cityPages.get(undefined);
+ const canonical=$('link[rel=canonical]');
+ const url=new URL(page.path,canonical.href).href;
+ document.title=guide?.title||title;
+ canonical.href=url;
+ $('meta[name=description]').content=$('meta[property="og:description"]').content=page.description;
+ $('meta[property="og:title"]').content=document.title;
+ $('meta[property="og:url"]').content=url;
+ const schema=$('#schema'),graph=JSON.parse(schema.textContent);
+ Object.assign(graph['@graph'][1],{url,name:document.title,description:page.description});
+ schema.textContent=JSON.stringify(graph);
+ $('#nightLabel').textContent=guide?.label||city.name+' · 夜读';
+ $('#nightTitle').textContent=page.heading;
+ $('#nightIntro').textContent=page.intro;
+ $('#nightPrompt').textContent=page.prompt;
+ for(const link of document.querySelectorAll('#nightGuide a')){
+  if(link.pathname===guide?.path)link.setAttribute('aria-current','page');
+  else link.removeAttribute('aria-current');
+ }
+}
 function navigate(city,item=null,fromOther=null){
- const route=city?'#city/'+city.id:'#all';
- if(location.hash!==route)history.pushState(null,'',route);
+ const route=cityRoute(city);
+ if((model.live?location.pathname+location.hash:location.hash)!==route)history.pushState(null,'',route);
  loadCity(city);
  if(item)read(rooms.findIndex(r=>r.id===item.id),fromOther);
 }
@@ -104,7 +132,7 @@ function loadCity(city){
  rooms=city?library.filter(r=>r.cityId===city.id):library.slice();
  const name=city?.name,empty=!rooms.length;
  blocks=Math.max(1,Math.ceil(rooms.length/9));current=-1;
- document.title=city?name+'的不眠之夜 · 中国不眠之夜':'中国不眠之夜 · 今晚，谁还醒着？';
+ updatePage(city);
  $('#back').hidden=!city;
  $('#titleLine').textContent=city?name+'的':'这么晚了，';
  $('#titleLine').style.fontSize=city&&name.length>3?Math.min(.94,4.15/(name.length+1))+'em':'';
@@ -121,9 +149,19 @@ function loadCity(city){
  showBlock(0);redraw();
 }
 $('#home').onclick=$('#back').onclick=()=>navigate(null);
-function restore(){loadCity(byCity.get(location.hash.match(/^#city\/(\d{6})$/)?.[1])||null)}
+function restore(){
+ const oldLink=location.hash.match(/^#city\/(\d{6})$/);
+ const pathId=model.live&&location.pathname.match(/^\/city\/(\d{6})\/?$/)?.[1];
+ const city=location.hash==='#all'?null:byCity.get(oldLink?.[1]||pathId)||null;
+ if(model.live&&(oldLink||location.hash==='#all')&&cityPages.has(city?.id)){
+  history.replaceState(null,'',cityRoute(city)+location.search);
+ }
+ loadCity(city);
+}
 window.addEventListener('popstate',restore);
-window.addEventListener('hashchange',()=>{if(location.hash!==(activeCity?'#city/'+activeCity.id:'#all'))restore()});
+window.addEventListener('hashchange',()=>{
+ if(location.hash&&location.hash!==(activeCity?'#city/'+activeCity.id:'#all'))restore();
+});
 function minutes(time){const [h,m]=time.split(':').map(Number);return h*60+m}
 function distance(a,b){const d=Math.abs(minutes(a)-minutes(b));return Math.min(d,1440-d)}
 function findParallel(source=library){

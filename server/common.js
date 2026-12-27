@@ -1,7 +1,7 @@
 export function send(data, status = 200) {
   return Response.json(data, {status, headers: {
     'Cache-Control':'private, no-store', 'X-Content-Type-Options':'nosniff',
-    'Cross-Origin-Resource-Policy':'same-origin'
+    'Cross-Origin-Resource-Policy':'same-origin', 'X-Robots-Tag':'noindex'
   }});
 }
 export const fail = (status, error) => send({error}, status);

@@ -120,7 +120,7 @@ function openPublicStory(story,back,label){
  button.textContent=label;
  button.onclick=()=>{
   if(startCity!==activeCity){
-   history.replaceState(null,'','#city/'+startCity.id);
+   history.replaceState(null,'',cityRoute(startCity));
    loadCity(startCity);
   }
   if(block!==startBlock)showBlock(startBlock);
