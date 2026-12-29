@@ -84,6 +84,7 @@ function chooseShopKind(kind){
 }
 function shopOpenCatalog(city=activeCity?.id||'',kind=null){
  if(shopActionBusy)return;
+ if(visitPrimaryShop('open',city,kind))return;
  clearShopCheck();
  shopKind=shopDraft=null;
  shopCity.value=city;
@@ -95,6 +96,15 @@ function shopOpenCatalog(city=activeCity?.id||'',kind=null){
  loadShopCatalog().then(()=>{
   if(kind&&shopDialog.open&&!$('#shopCatalog').hidden)chooseShopKind(kind);
  }).catch(error=>{if(shopDialog.open&&!$('#shopCatalog').hidden)shopStatus.textContent=error.message});
+}
+function visitPrimaryShop(view,city='',kind=null){
+ if(location.origin!==model.siteEntry?.alternateOrigin)return false;
+ const url=new URL('/',model.siteEntry.primaryOrigin);
+ url.searchParams.set('shop',view);
+ if(city)url.searchParams.set('city',city);
+ if(kind)url.searchParams.set('product',kind);
+ location.assign(url);
+ return true;
 }
 $('#shopEntry').onclick=()=>shopOpenCatalog();
 $('#openShopCatalog').onclick=()=>shopOpenCatalog();
@@ -116,6 +126,7 @@ function rememberShopOrder(code,order){
  return localWrite(shopOrderStorage,shopReceipts);
 }
 function showShopHistory(){
+ if(visitPrimaryShop('orders'))return;
  if(shopActionBusy)return;
  clearShopCheck();
  selectShopView('Orders');
@@ -262,7 +273,8 @@ $('#shopDownload').onclick=()=>{
  shopArtwork.toBlob(blob=>{if(blob)download(blob,'不眠之夜-'+city.name+'-数字收藏.png')});
 };
 const shopReturn=new URL(location.href);
-if(shopReturn.searchParams.get('shop')==='return'){
+const shopView=shopReturn.searchParams.get('shop');
+if(shopView==='return'){
  history.replaceState(null,'',shopReturn.pathname+shopReturn.hash);
  const resume=localRead('night-shop-payment-return','');
  localWrite('night-shop-payment-return','');
@@ -271,4 +283,11 @@ if(shopReturn.searchParams.get('shop')==='return'){
   if(validSecret(resume))findShopOrder(resume);
   else shopStatus.textContent='请输入购买时保存的订单找回码。';
  }
+}else if(['open','orders'].includes(shopView)&&!giftDialog.open){
+ const city=shopReturn.searchParams.get('city');
+ const kind=shopReturn.searchParams.get('product');
+ for(const name of ['shop','city','product'])shopReturn.searchParams.delete(name);
+ history.replaceState(null,'',shopReturn.pathname+shopReturn.search+shopReturn.hash);
+ if(shopView==='orders')showShopHistory();
+ else shopOpenCatalog(byCity.has(city)?city:'',Object.hasOwn(shopLabels,kind)?kind:null);
 }

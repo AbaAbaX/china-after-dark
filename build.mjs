@@ -5,6 +5,7 @@ process.chdir(fileURLToPath(new URL('.', import.meta.url)));
 const read = path => readFileSync(path,'utf8');
 import cities from './cities.js';
 import {pages,renderPage,searchFiles} from './search-pages.mjs';
+import {alternateOrigin, primaryOrigin} from './server/site-entry.js';
 const cityIds = new Map(cities.map(([id,name])=>[name,id]));
 const files = readdirSync('rooms',{withFileTypes:true})
   .filter(f=>f.name.endsWith('.json') && f.isFile()).map(f=>f.name).sort();
@@ -23,8 +24,9 @@ const repo=process.env.REPO_URL ?? 'https://github.com/AbaAbaX/china-after-dark'
 if(repo && !/^https:\/\/github\.com\/[a-zA-Z0-9-]+\/[a-zA-Z0-9_.-]+\/?$/.test(repo)) throw Error('请提供有效的 GitHub 项目网址');
 const live=process.argv.includes('--live');
 const outDir=live?'dist':'demo';
-const origin=process.env.SITE_ORIGIN || 'https://china-after-dark.pages.dev';
-const data=JSON.stringify({repo,rooms:live?[]:rooms,cities,live,pages:live?pages:undefined}).replaceAll('<','\\u003c');
+const origin=process.env.SITE_ORIGIN || primaryOrigin;
+const siteEntry=live&&origin===primaryOrigin?{primaryOrigin,alternateOrigin}:undefined;
+const data=JSON.stringify({repo,rooms:live?[]:rooms,cities,live,pages:live?pages:undefined,siteEntry}).replaceAll('<','\\u003c');
 let html=read('src/index.html').replace('<head>',()=>'<head>\n<!-- @vant/area-data 2.2.0\n'+read('LICENSE-vant')+'\n-->')
   .replace('/* CSS */',()=>read('src/style.css'))
   .replace('/* ART */',()=>read('src/art.js'))

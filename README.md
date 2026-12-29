@@ -65,6 +65,16 @@
 | POLICY_AUD | 仅 Access 模式使用，填写上述 Access 管理应用的 Audience 标签 |
 | REPO_URL | 可选的构建变量，默认指向本仓库。分叉项目可改成自己的 GitHub 链接或设为空字符串隐藏入口 |
 
+## 并行访问入口
+
+`ninewindows.pages.dev` 由独立的 Pages 项目提供，读取原站的页面和公开接口。两个域名共用故事、审核和 Turnstile 配置。小店、订单找回、审核后台和支付宝回调使用 `china-after-dark.pages.dev`。现有页面及分享链接继续有效，浏览器收藏和草稿按域名保存在本机。搜索引擎规范网址仍使用原域名。
+
+主站通过 GitHub 自动部署。只有 `alias/` 或 `server/site-entry.js` 的转发配置变更时，才需要重新部署并行入口。
+
+```sh
+pnpm dlx wrangler pages deploy alias --project-name ninewindows --branch main
+```
+
 ## 上线验收
 
 - 新开无痕窗口确认 `/admin/` 需要管理员身份。进入一座城市，选择「写下今夜」，预览后完成验证，再点「匿名投稿」。
