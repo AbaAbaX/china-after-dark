@@ -1,6 +1,6 @@
 # 中国不眠之夜 · China After Dark
 
-[打开中国不眠之夜，敲窗读故事](https://china-after-dark.pages.dev/) · [杭州的夜](https://china-after-dark.pages.dev/city/330100/) · [上海的夜](https://china-after-dark.pages.dev/city/310100/)
+[打开中国不眠之夜，敲窗读故事](https://ninewindows.pages.dev/) · [杭州的夜](https://ninewindows.pages.dev/city/330100/) · [上海的夜](https://ninewindows.pages.dev/city/310100/)
 
 一个使用原生 Canvas 绘制的像素夜景故事网站。访客可以匿名投稿，在相近的时刻遇见另一座城，或把喜欢的夜晚存成明信片。每一扇公开的窗都经过人工审核。
 
@@ -43,7 +43,7 @@
 
 正式构建会生成全国首页、各城市的独立 HTML、`robots.txt`、`sitemap.xml` 和 404 页。城市导读支持关闭 JavaScript 后阅读，敲窗和投稿仍需开启 JavaScript。修改 `search-pages.mjs` 中的城市导读即可同步更新城市入口、页面标题、摘要与站点地图。暂时没有导读的城市仍可在「城市漫游」中访问。
 
-导读是单独撰写的内容。不要把用户投稿复制到导读里。站点地图只列公开页面，不含投稿码、礼物地址、接口或后台。自行部署时，在生产环境的构建变量和 Functions 运行环境中都设置 `SITE_ORIGIN`，让规范网址和分享图使用自己的域名。默认构建域名为 `https://china-after-dark.pages.dev`。
+导读是单独撰写的内容。不要把用户投稿复制到导读里。站点地图只列公开页面，不含投稿码、礼物地址、接口或后台。本项目的规范网址和站点地图使用 `https://ninewindows.pages.dev`。自行部署时，在构建和 Functions 中设置自己的 `SITE_ORIGIN`。需要为搜索引擎指定另一域名时，可单独设置构建变量 `CANONICAL_ORIGIN`。
 
 ## 在 Cloudflare 上配置正式站
 
@@ -67,7 +67,7 @@
 
 ## 并行访问入口
 
-`ninewindows.pages.dev` 由独立的 Pages 项目提供，读取原站的页面和公开接口。两个域名共用故事、审核和 Turnstile 配置。小店、订单找回、审核后台和支付宝回调使用 `china-after-dark.pages.dev`。现有页面及分享链接继续有效，浏览器收藏和草稿按域名保存在本机。搜索引擎规范网址仍使用原域名。
+`ninewindows.pages.dev` 是推广和搜索入口，由独立的 Pages 项目读取原站的页面和公开接口。两个域名共用故事、审核和 Turnstile 配置。小店、订单找回、审核后台和支付宝回调使用 `china-after-dark.pages.dev`。现有页面及分享链接继续有效，浏览器收藏和草稿按域名保存在本机。
 
 主站通过 GitHub 自动部署。只有 `alias/` 或 `server/site-entry.js` 的转发配置变更时，才需要重新部署并行入口。
 

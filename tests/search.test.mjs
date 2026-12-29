@@ -37,3 +37,11 @@ test('city guides are readable before JavaScript and have matching canonical, sc
   assert.equal(titles.size,pages.length);
   assert.equal(descriptions.size,pages.length);
 });
+
+test('Search Console verification appears on the homepage only',()=>{
+  const options={googleVerification:'public-verification'};
+  const tag='<meta name="google-site-verification" content="public-verification">';
+  assert.ok(renderPage(source,home,origin,options).includes(tag));
+  assert.ok(!renderPage(source,pages[1],origin,options).includes(tag));
+  assert.ok(!renderPage(source,home,origin).includes(tag));
+});

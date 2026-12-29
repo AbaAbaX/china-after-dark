@@ -38,11 +38,12 @@ for(const page of pages){
 }
 
 const escape=text=>text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-export function renderPage(template,page,origin){
+export function renderPage(template,page,origin,{googleVerification=''}={}){
   const url=origin+page.path,title=escape(page.title),desc=escape(page.description);
-  const site={'@type':'WebSite','@id':origin+'/#website',url:origin+'/',name:siteName,alternateName:'China After Dark',inLanguage:'zh-Hans'};
+  const site={'@type':'WebSite','@id':origin+'/#website',url:origin+'/',name:siteName,alternateName:['不眠之夜','Nine Windows','China After Dark'],inLanguage:'zh-Hans'};
   const schema={'@context':'https://schema.org','@graph':[site,{'@type':'CollectionPage',name:page.title,url,description:page.description,inLanguage:'zh-Hans',isPartOf:{'@id':site['@id']}}]};
-  const head=`<title>${title}</title>
+  const verification=page.path==='/'&&googleVerification?`<meta name="google-site-verification" content="${escape(googleVerification)}">\n`:'';
+  const head=`${verification}<title>${title}</title>
 <meta name="description" content="${desc}">
 <link rel="canonical" href="${url}">
 <link rel="icon" href="/icon.svg" type="image/svg+xml" sizes="any">
@@ -79,7 +80,7 @@ export function renderPage(template,page,origin){
 }
 
 export function searchFiles(origin){
-  if(!/^https?:\/\/[a-z0-9.-]+(:\d+)?$/.test(origin)||new URL(origin).origin!==origin)throw Error('请提供不带路径的 SITE_ORIGIN');
+  if(!/^https?:\/\/[a-z0-9.-]+(:\d+)?$/.test(origin)||new URL(origin).origin!==origin)throw Error('请提供不带路径的规范网址');
   return {
     'robots.txt':`User-agent: *
 Disallow: /admin/
